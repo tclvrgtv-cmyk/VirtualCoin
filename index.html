@@ -848,6 +848,160 @@
     border-top:1px solid var(--glass-border); border-bottom:1px solid var(--glass-border);
     background:rgba(255,255,255,0.05); border-radius:12px; pointer-events:none;
   }
+
+  /* ============================================================
+     MONETE REGALO — stessa identica grafica, ma l'accento rosa
+     diventa oro: basta un'occhiata per capire in che pannello sei.
+     ============================================================ */
+  html.gift-mode{
+    --pink:#e2a64e;
+    --pink-dark:#c4842a;
+    --pink-soft:#f2c97e;
+  }
+  html.gift-mode, html.gift-mode body{
+    background:
+      radial-gradient(circle at 15% 10%, rgba(226,166,78,0.30), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(76,68,114,0.55), transparent 45%),
+      radial-gradient(circle at 20% 90%, rgba(226,166,78,0.16), transparent 45%),
+      radial-gradient(circle at 90% 85%, rgba(76,68,114,0.40), transparent 45%),
+      linear-gradient(180deg, var(--purple), var(--purple-deep));
+    background-repeat:no-repeat;
+    background-size:100% 100%;
+  }
+  html.gift-mode .btn-primary{box-shadow:0 4px 14px rgba(226,166,78,0.35), inset 0 1px 0 rgba(255,255,255,0.35);}
+  html.gift-mode .duration-row-edit-icon{background:rgba(242,201,126,0.18); border-color:rgba(242,201,126,0.35);}
+  html.gift-mode .coin-row-flash::after{background:rgba(242,201,126,0.12);}
+  html.gift-mode .notice{background:rgba(226,166,78,0.12); border-color:rgba(226,166,78,0.25);}
+  html.gift-mode .coin-row{border-color:rgba(242,201,126,0.22);}
+
+  /* Etichetta "Regalo · N persone" */
+  .gift-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 12px; border-radius:100px;
+    background:rgba(242,201,126,0.14); color:#f2c97e;
+    border:1px solid rgba(242,201,126,0.30);
+    font-size:13.5px; font-weight:700; white-space:nowrap;
+  }
+  .gift-chip svg{width:15px; height:15px; flex-shrink:0;}
+  .gift-chip-btn{cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; transition:transform .12s;}
+  .gift-chip-btn:active{transform:scale(0.95);}
+  .coin-row-chips{margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;}
+
+  /* Selettore Normali / Regalo in cima al pannello */
+  .mode-segmented button{display:inline-flex; align-items:center; justify-content:center; gap:7px;}
+  .mode-segmented button svg{width:17px; height:17px;}
+
+  /* Popup "che moneta è?" */
+  .choice-tile{
+    display:flex; align-items:center; gap:14px; width:100%;
+    padding:16px 16px; margin-top:10px; border-radius:18px;
+    background:rgba(255,255,255,0.07); border:1px solid var(--glass-border);
+    color:var(--text); font-family:inherit; text-align:left; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; transition:transform .12s, background .12s;
+  }
+  .choice-tile:active{transform:scale(0.97); background:rgba(255,255,255,0.12);}
+  .choice-tile-icon{
+    width:48px; height:48px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .choice-tile-icon svg{width:24px; height:24px;}
+  .choice-tile-normal .choice-tile-icon{background:rgba(230,160,191,0.18); color:#e6a0bf;}
+  .choice-tile-gift .choice-tile-icon{background:rgba(242,201,126,0.18); color:#f2c97e;}
+  .choice-tile-gift{border-color:rgba(242,201,126,0.35);}
+  .choice-tile-title{font-size:17px; font-weight:700; display:block;}
+  .choice-tile-sub{font-size:13px; color:var(--text-secondary); display:block; margin-top:2px;}
+
+  /* Contapersone − N + */
+  .people-stepper{display:flex; align-items:center; justify-content:center; gap:20px; margin:4px 0 6px;}
+  .people-stepper .icon-btn{width:54px; height:54px; font-size:28px; font-weight:500; line-height:1;}
+  .people-count{font-size:46px; font-weight:700; min-width:74px; text-align:center; font-variant-numeric:tabular-nums; color:var(--text);}
+  .people-count-label{font-size:14px; color:var(--text-secondary); margin:0 0 18px; text-align:center;}
+  .gift-setup-block{
+    background:rgba(255,255,255,0.06); border:1px solid var(--glass-border);
+    border-radius:18px; padding:16px 16px 6px; margin:0 0 16px; text-align:center;
+  }
+  .gift-setup-block-title{font-size:13px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-secondary); margin:0 0 10px;}
+  .gift-setup-block .duration-row{justify-content:center;}
+
+  /* Scheda cliente del regalo: "Valida per N persone" ben in vista */
+  .gift-people-banner{
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    margin:4px auto 18px; padding:12px 22px 12px 14px; width:fit-content; max-width:100%;
+    border-radius:100px;
+    background:linear-gradient(135deg, rgba(242,201,126,0.22), rgba(226,166,78,0.10));
+    border:1px solid rgba(242,201,126,0.40);
+    box-shadow:0 6px 20px rgba(226,166,78,0.18), inset 0 1px 0 rgba(255,255,255,0.12);
+    animation:modalBoxPopIn .5s .15s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .gift-people-banner-icon{
+    width:38px; height:38px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(242,201,126,0.22); color:#f2c97e;
+  }
+  .gift-people-banner-icon svg{width:20px; height:20px;}
+  .gift-people-banner-text{font-size:16px; color:var(--text-secondary);}
+  .gift-people-banner-text strong{color:#f6d79b; font-weight:700;}
+  .gift-people-banner-num{font-size:22px; font-variant-numeric:tabular-nums;}
+
+  /* Prezzo sotto il contapersone */
+  .gift-price-line{font-size:15px; color:var(--text-secondary); margin:-8px 0 14px; text-align:center;}
+  .gift-price-line strong{color:#f6d79b; font-size:18px;}
+  .gift-price-line:empty{display:none;}
+  .price-input-wrap{display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 18px;}
+  .price-input-wrap input{
+    width:140px; font-size:30px; font-weight:700; text-align:center; font-family:inherit;
+    background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--glass-border);
+    border-radius:16px; padding:10px 12px; outline:none;
+  }
+  .price-input-wrap span{font-size:26px; font-weight:700; color:var(--text-secondary);}
+
+  /* Barra "modalità pack" */
+  .pack-banner{
+    display:flex; align-items:center; gap:12px; text-align:left;
+    margin:0 0 14px; padding:12px 12px 12px 14px; border-radius:18px;
+    background:linear-gradient(135deg, rgba(242,201,126,0.22), rgba(226,166,78,0.10));
+    border:1px solid rgba(242,201,126,0.42);
+    box-shadow:0 6px 20px rgba(226,166,78,0.16);
+  }
+  .pack-banner-icon{
+    width:40px; height:40px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(242,201,126,0.22); color:#f2c97e;
+    animation:packPulse 1.6s ease-in-out infinite;
+  }
+  .pack-banner-icon svg{width:20px; height:20px;}
+  .pack-banner-text{flex:1; font-size:15px; color:var(--text); line-height:1.35;}
+  .pack-banner-text strong{color:#f6d79b;}
+  .pack-banner-text small{color:var(--text-secondary); font-size:13px;}
+  .pack-banner .btn{width:auto; flex-shrink:0; margin:0;}
+  @keyframes packPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,201,126,0.45);}50%{box-shadow:0 0 0 8px rgba(242,201,126,0);}}
+
+  /* Elenco gettoni del pack */
+  .pack-codes{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:4px 0 16px;}
+  .pack-code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; font-weight:600;
+    padding:5px 10px; border-radius:10px; background:rgba(255,255,255,0.08);
+    border:1px solid var(--glass-border); color:var(--text);
+  }
+  .pack-code-current{background:rgba(242,201,126,0.22); border-color:rgba(242,201,126,0.5); color:#f6d79b;}
+  .pack-code-empty{opacity:.45; border-style:dashed;}
+  .coin-row-pack .pack-codes{justify-content:flex-start; margin:8px 0 10px;}
+  .pack-row-title{font-size:17px; font-weight:700; color:var(--text);}
+
+  /* Avviso a scomparsa */
+  .vc-toast{
+    position:fixed; left:0; right:0; margin:0 auto; width:fit-content;
+    bottom:calc(26px + env(safe-area-inset-bottom)); z-index:400;
+    max-width:min(92vw, 420px);
+    background:rgba(50,45,77,0.96); color:var(--text);
+    border:1px solid rgba(255,255,255,0.2); border-radius:16px;
+    padding:13px 18px; font-size:14.5px; font-weight:600; text-align:center;
+    box-shadow:0 12px 32px rgba(0,0,0,0.4);
+    animation:modalBoxPopIn .3s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .vc-toast-error{border-color:rgba(255,59,48,0.5);}
+  .modal-box .gift-setup-block-title{font-size:13px; font-weight:700; margin:0 0 10px; color:var(--text-secondary);}
+  .modal-box .people-count-label{font-size:14px; font-weight:500; margin:0 0 18px; color:var(--text-secondary);}
 </style>
 </head>
 <body>
@@ -3196,7 +3350,23 @@ const COIN_IMG = window.matchMedia("(min-width: 820px)").matches
 // Catena di ripiego se un file manca o il browser non legge la WebP:
 // WebP scelta -> images/coin.png -> cerchio dorato SVG generato al volo.
 const COIN_PNG_IMG = "images/coin.png";
+// Moneta REGALO: stesso disegno della moneta normale ma tutta oro (le bande
+// scure sono state ricolorate). File nella cartella images/:
+//   - images/coin-regalo.webp         -> telefoni/tablet
+//   - images/coin-regalo-desktop.webp -> schermi larghi (PC)
+// stessa proporzione della moneta normale. Se un file manca, si vede in
+// automatico la moneta normale.
+const GIFT_COIN_IMG = window.matchMedia("(min-width: 820px)").matches
+  ? "images/coin-regalo-desktop.webp"
+  : "images/coin-regalo.webp";
+function coinImgFor(coin){
+  return (coin && coin.is_gift) ? GIFT_COIN_IMG : COIN_IMG;
+}
 function coinImgFallback(img){
+  if(img.src.indexOf("coin-regalo") !== -1){
+    img.src = COIN_IMG;
+    return;
+  }
   if(img.src.indexOf(".webp") !== -1){
     img.src = COIN_PNG_IMG;
   }else{
@@ -3414,6 +3584,7 @@ async function sbSelectCoin(id){
   const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${encodeURIComponent(id)}&select=*`, { headers: authHeaders(), cache: "no-store" });
   if(!res.ok) throw new Error("Errore lettura dati");
   const rows = await res.json();
+  if(rows[0]) noteColumns(rows[0]);
   return rows[0] || null;
 }
 async function sbSessionCodeExists(sessionCode){
@@ -3423,9 +3594,12 @@ async function sbSessionCodeExists(sessionCode){
   return rows.length > 0;
 }
 async function sbSelectAllCoins(){
-  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?select=*&order=id.asc`, { headers: authHeaders(), cache: "no-store" });
+  // Le attivate più di recente arrivano per prime; le mai usate in fondo.
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?select=*&order=first_scan_at.desc.nullslast,id.asc`, { headers: authHeaders(), cache: "no-store" });
   if(!res.ok) throw new Error("Errore lettura dati");
-  return res.json();
+  const rows = await res.json();
+  if(rows[0]) noteColumns(rows[0]);
+  return rows;
 }
 async function sbHasActiveCoins(){
   const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?first_scan_at=not.is.null&select=id&limit=1`, { headers: authHeaders(), cache: "no-store" });
@@ -3512,6 +3686,544 @@ async function sbApplyDurationToActiveCoins(value, unit){
     cache: "no-store"
   });
   if(!res.ok) throw new Error("Errore aggiornamento monete già attive");
+}
+
+/* ============================================================
+   MONETE REGALO
+   Una moneta regalo è una moneta normale con due campi in più
+   (is_gift, gift_people): la attiva lo staff dal telefono admin,
+   scegliendo per quante persone vale e per quanto tempo.
+   ============================================================ */
+const GIFT_MAX_PEOPLE = 30;
+
+// Pannello aperto: "normal" (monete normali) o "gift" (monete regalo).
+let adminMode = (() => {
+  try{ return sessionStorage.getItem("vc_admin_mode") === "gift" ? "gift" : "normal"; }catch(e){ return "normal"; }
+})();
+function setAdminMode(mode){
+  adminMode = mode === "gift" ? "gift" : "normal";
+  try{ sessionStorage.setItem("vc_admin_mode", adminMode); }catch(e){}
+  applyGiftTheme(adminMode === "gift");
+}
+// Colori oro al posto del rosa: si capisce subito che è una moneta regalo.
+function applyGiftTheme(on){
+  document.documentElement.classList.toggle("gift-mode", !!on);
+}
+function isGiftCoin(coin){ return !!(coin && coin.is_gift); }
+// Il database ha già le colonne delle monete regalo? (select=* le restituisce)
+function giftColumnsReady(coin){
+  return !!coin && Object.prototype.hasOwnProperty.call(coin, "is_gift")
+    && Object.prototype.hasOwnProperty.call(coin, "gift_people");
+}
+const GIFT_DB_MISSING_MSG = "Il database non ha ancora i campi delle monete regalo: va eseguito lo script SQL.";
+function giftPeople(coin){ return Math.max(1, parseInt(coin && coin.gift_people, 10) || 1); }
+function peopleLabel(n){ return `${n} ${n === 1 ? "persona" : "persone"}`; }
+
+// Ordine unico per tutte le liste: prima la moneta attivata più di recente.
+function byActivationDesc(a, b){
+  const ta = a.first_scan_at ? new Date(a.first_scan_at).getTime() : -Infinity;
+  const tb = b.first_scan_at ? new Date(b.first_scan_at).getTime() : -Infinity;
+  if(tb !== ta) return tb - ta;
+  return String(a.id).localeCompare(String(b.id));
+}
+
+// Somma una durata a una data, come fa Postgres: per i mesi, se il giorno
+// non esiste (es. 31 → febbraio) si va all'ultimo giorno del mese.
+function addDuration(startIso, value, unit){
+  const d = new Date(startIso);
+  if(unit === "weeks"){ d.setUTCDate(d.getUTCDate() + value * 7); return d; }
+  if(unit === "months"){
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + value);
+    const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, lastDay));
+    return d;
+  }
+  d.setUTCDate(d.getUTCDate() + value);
+  return d;
+}
+
+// Salva un'impostazione anche se la riga non esiste ancora.
+async function sbUpsertSetting(key, value){
+  const rows = await sbSetSetting(key, value);
+  if(Array.isArray(rows) && rows.length) return;
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/app_settings`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Prefer": "resolution=merge-duplicates,return=representation" },
+    body: JSON.stringify({ key, value: String(value) }),
+    cache: "no-store"
+  });
+  if(!res.ok) throw new Error("Errore salvataggio impostazioni");
+}
+
+// Piccolo avviso in basso che sparisce da solo.
+function showToast(message, isError){
+  document.querySelectorAll(".vc-toast").forEach(t => t.remove());
+  const t = document.createElement("div");
+  t.className = "vc-toast" + (isError ? " vc-toast-error" : "");
+  t.textContent = message;
+  document.body.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = "opacity .25s";
+    t.style.opacity = "0";
+    setTimeout(() => t.remove(), 260);
+  }, isError ? 4200 : 2600);
+}
+
+// Durata proposta di default per le nuove monete regalo (modificabile dal
+// pannello regalo; salvata in app_settings).
+let giftDefaultValue = 6;
+let giftDefaultUnit = "months";
+async function loadGiftDefaultDuration(){
+  try{
+    const value = await sbGetSetting("gift_duration_value");
+    const unit = await sbGetSetting("gift_duration_unit");
+    if(value) giftDefaultValue = parseInt(value, 10) || giftDefaultValue;
+    if(unit && UNIT_LABELS[unit]) giftDefaultUnit = unit;
+  }catch(e){ /* si tiene il valore di partenza */ }
+  const display = document.getElementById("currentDurationDisplay");
+  if(display && adminMode === "gift") display.textContent = formatDurationDisplay(giftDefaultValue, giftDefaultUnit);
+}
+
+// Scrive durata e scadenza di una moneta regalo a partire dalla sua attivazione.
+async function sbSetGiftDuration(coin, value, unit){
+  const expiresAt = addDuration(coin.first_scan_at, value, unit).toISOString();
+  const updated = await sbUpdateCoin(coin.id, { duration_value: value, duration_unit: unit, expires_at: expiresAt });
+  // Controllo: se il database ha scritto una scadenza diversa, lo segnalo.
+  if(updated && updated.expires_at && Math.abs(new Date(updated.expires_at) - new Date(expiresAt)) > 60000){
+    showToast("Attenzione: il database ha salvato una scadenza diversa da quella scelta.", true);
+  }
+  return updated || { ...coin, duration_value: value, duration_unit: unit, expires_at: expiresAt };
+}
+
+// Attiva una moneta come REGALO. Due passaggi: prima l'attivazione (così
+// eventuali automatismi del database fanno il loro lavoro), poi la durata
+// scelta per il regalo, che prende il posto di quella standard.
+async function activateGiftCoin(coin, people, value, unit){
+  if(coin._unregistered){
+    const sessionCode = await generateUniqueSessionCode();
+    await sbInsertCoin(coin.id, { session_code: sessionCode });
+  }
+  const nowIso = new Date().toISOString();
+  const fields = { first_scan_at: nowIso, device_id: null, is_gift: true, gift_people: people };
+  if(dbHasPackColumns) Object.assign(fields, { gift_price: people * giftPricePerPerson, pack_id: null, pack_size: null });
+  const activated = await sbUpdateCoin(coin.id, fields);
+  const base = activated || { ...coin, ...fields };
+  if(!base.first_scan_at) base.first_scan_at = nowIso;
+  return sbSetGiftDuration(base, value, unit);
+}
+
+// Popup "Che moneta è?" mostrato al telefono admin su una moneta nuova.
+function showCoinTypeChoice(code, onNormal, onGift, onPack){
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 2px">Che moneta è?</p>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 8px">Moneta ${code}</p>
+      <button type="button" class="choice-tile choice-tile-normal" id="choiceNormal">
+        <span class="choice-tile-icon">${icons.coin}</span>
+        <span><span class="choice-tile-title">Moneta normale</span><span class="choice-tile-sub">Si attiva quando il cliente la passa</span></span>
+      </button>
+      <button type="button" class="choice-tile choice-tile-gift" id="choiceGift">
+        <span class="choice-tile-icon">${icons.gift}</span>
+        <span><span class="choice-tile-title">Moneta regalo</span><span class="choice-tile-sub">Gettone grande: scegli persone e durata</span></span>
+      </button>
+      ${onPack ? `
+      <button type="button" class="choice-tile choice-tile-gift" id="choicePack">
+        <span class="choice-tile-icon">${icons.users}</span>
+        <span><span class="choice-tile-title">Pack regalo</span><span class="choice-tile-sub">Gettoni piccoli: questo è il primo del pack</span></span>
+      </button>` : ""}
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById("choiceNormal").onclick = () => { closeModal(overlay); onNormal(); };
+  document.getElementById("choiceGift").onclick = () => { closeModal(overlay); onGift(); };
+  const packBtn = document.getElementById("choicePack");
+  if(packBtn) packBtn.onclick = () => { closeModal(overlay); onPack(); };
+}
+
+// Blocchi "Per quante persone" e "Durata" della moneta regalo. Lo stato
+// (state.people / state.value / state.unit) viene aggiornato al volo.
+function peopleStepperHtml(people){
+  return `
+    <div class="people-stepper">
+      <button type="button" class="icon-btn" data-gs="minus" aria-label="Una persona in meno">−</button>
+      <span class="people-count" data-gs="count">${people}</span>
+      <button type="button" class="icon-btn" data-gs="plus" aria-label="Una persona in più">+</button>
+    </div>
+    <p class="people-count-label" data-gs="countLabel">${people === 1 ? "persona" : "persone"}</p>`;
+}
+function giftSetupHtml(state){
+  return `
+    <div class="gift-setup-block">
+      <p class="gift-setup-block-title">${state.isPack ? "Gettoni nel pack (1 a persona)" : "Per quante persone"}</p>
+      ${peopleStepperHtml(state.people)}
+      <p class="gift-price-line" data-gs="price"></p>
+    </div>
+    <div class="gift-setup-block">
+      <p class="gift-setup-block-title">Durata</p>
+      <div class="duration-row">
+        <button type="button" class="duration-row-text" data-gs="duration">
+          Valida per :&nbsp;&nbsp;<strong data-gs="durationText">${formatDurationDisplay(state.value, state.unit)}</strong>
+          <span class="duration-row-edit-icon">${icons.pencil}</span>
+        </button>
+      </div>
+    </div>`;
+}
+function wireGiftSetup(root, state){
+  const q = name => root.querySelector(`[data-gs="${name}"]`);
+  const refresh = () => {
+    q("count").textContent = state.people;
+    q("countLabel").textContent = state.people === 1 ? "persona" : "persone";
+    q("minus").style.opacity = state.people <= 1 ? ".4" : "1";
+    q("plus").style.opacity = state.people >= GIFT_MAX_PEOPLE ? ".4" : "1";
+    const dur = q("durationText");
+    if(dur) dur.textContent = formatDurationDisplay(state.value, state.unit);
+    const price = q("price");
+    if(price) price.innerHTML = `${state.people} × ${formatEuro(giftPricePerPerson)} = <strong>${formatEuro(state.people * giftPricePerPerson)}</strong>`;
+  };
+  q("minus").onclick = () => { if(state.people > 1){ state.people--; refresh(); } };
+  q("plus").onclick = () => { if(state.people < GIFT_MAX_PEOPLE){ state.people++; refresh(); } };
+  const durBtn = q("duration");
+  if(durBtn) durBtn.onclick = () => openDurationPicker(state.value, state.unit, {
+    title: state.isPack ? "Durata del pack" : "Durata del regalo",
+    saveLabel: "Usa questa durata",
+    onSave: (v, u) => { state.value = v; state.unit = u; refresh(); }
+  });
+  refresh();
+  return refresh;
+}
+
+// Popup con persone + durata, usato da "Attiva senza NFC" nel pannello.
+function openGiftSetupModal(coin, onActivated){
+  const state = { people: 2, value: giftDefaultValue, unit: giftDefaultUnit };
+  const code = coin.session_code || fakeDisplayCode(coin.id);
+  applyGiftTheme(true);
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 2px">Moneta regalo</p>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 14px">Moneta ${code}</p>
+      ${giftSetupHtml(state)}
+      <button class="btn btn-primary" id="giftModalOk">OK, attiva regalo</button>
+      <button class="btn btn-secondary" id="giftModalCancel" style="margin-top:10px">Annulla</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  wireGiftSetup(overlay, state);
+  const restoreTheme = () => applyGiftTheme(adminMode === "gift");
+  document.getElementById("giftModalCancel").onclick = () => { closeModal(overlay); restoreTheme(); };
+  const okBtn = document.getElementById("giftModalOk");
+  okBtn.onclick = async () => {
+    okBtn.disabled = true;
+    okBtn.textContent = "Attivazione…";
+    try{
+      const updated = await activateGiftCoin(coin, state.people, state.value, state.unit);
+      closeModal(overlay);
+      restoreTheme();
+      onActivated(updated);
+    }catch(e){
+      okBtn.disabled = false;
+      okBtn.textContent = "OK, attiva regalo";
+      showToast("Errore durante l'attivazione del regalo. Riprova.", true);
+    }
+  };
+}
+
+// Modifica persone di una moneta regalo già attiva.
+function openPeoplePicker(coin, onDone){
+  const state = { people: giftPeople(coin) };
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 14px">Per quante persone</p>
+      ${peopleStepperHtml(state.people)}
+      <button class="btn btn-primary" id="peopleSaveBtn">Salva</button>
+      <button class="btn btn-secondary" id="peopleCancelBtn" style="margin-top:10px">Annulla</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  wireGiftSetup(overlay, state);
+  document.getElementById("peopleCancelBtn").onclick = () => closeModal(overlay);
+  const saveBtn = document.getElementById("peopleSaveBtn");
+  saveBtn.onclick = async () => {
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Salvataggio…";
+    try{
+      const updated = await sbUpdateCoin(coin.id, { gift_people: state.people });
+      closeModal(overlay);
+      showToast(`Regalo valido per ${peopleLabel(state.people)}`);
+      if(onDone) onDone(updated || { ...coin, gift_people: state.people });
+    }catch(e){
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Salva";
+      showToast("Errore durante il salvataggio.", true);
+    }
+  };
+}
+
+// Cambia la durata di UNA moneta regalo già attiva (la scadenza si ricalcola
+// dalla data di attivazione).
+function handleChangeGiftDuration(coin, onDone){
+  openDurationPicker(coin.duration_value || giftDefaultValue, coin.duration_unit || giftDefaultUnit, {
+    title: "Durata di questo regalo",
+    onSave: async (v, u) => {
+      try{
+        const updated = await sbSetGiftDuration(coin, v, u);
+        showToast(`Nuova durata: ${formatDurationDisplay(v, u)}`);
+        if(onDone) onDone(updated);
+      }catch(e){
+        showToast("Errore durante il salvataggio.", true);
+        throw e;
+      }
+    }
+  });
+}
+
+// Applica la durata a tutte le monete regalo già attive (non scadute).
+async function applyGiftDurationToActiveGifts(value, unit){
+  const coins = await sbSelectAllCoins();
+  const now = new Date();
+  const targets = coins.filter(c => isGiftCoin(c) && c.first_scan_at && (!c.expires_at || new Date(c.expires_at) > now));
+  for(const c of targets){
+    await sbSetGiftDuration(c, value, unit);
+  }
+}
+
+// La funzione del server che aggiorna le monete attive non sa nulla dei
+// regali: dopo averla chiamata rimetto a posto durata e scadenza dei regali,
+// così cambiare la durata delle monete normali non tocca mai quelle regalo.
+async function applyNormalDurationKeepingGifts(value, unit){
+  let gifts = [];
+  try{
+    gifts = (await sbSelectAllCoins()).filter(c => isGiftCoin(c) && c.first_scan_at);
+  }catch(e){ /* senza elenco non c'è nulla da proteggere */ }
+  await sbApplyDurationToActiveCoins(value, unit);
+  for(const g of gifts){
+    await sbUpdateCoin(g.id, { duration_value: g.duration_value, duration_unit: g.duration_unit, expires_at: g.expires_at });
+  }
+}
+
+/* ============================================================
+   PACK REGALO (gettoni piccoli)
+   Un pack = N gettoni piccoli, 1 gettone a persona, prezzo N × prezzo a
+   persona. Tutti i gettoni del pack condividono pack_id: passando uno
+   qualsiasi si vede il pack intero. La scadenza parte quando lo staff crea
+   il pack. Il telefono admin resta in "modalità pack" finché non ha
+   collegato tutti i gettoni (o finché non si preme Fine): ogni gettone
+   nuovo passato in quel periodo entra da solo nel pack, senza popup.
+   ============================================================ */
+let dbHasPackColumns = true;          // aggiornato a ogni lettura dal database
+let giftPricePerPerson = 32;          // € a persona (app_settings: gift_price_per_person)
+const PACK_SESSION_KEY = "vc_pack_session";
+
+function noteColumns(coin){
+  if(coin && typeof coin === "object") dbHasPackColumns = Object.prototype.hasOwnProperty.call(coin, "pack_id");
+}
+function isPackCoin(coin){ return !!(coin && coin.pack_id); }
+function packSize(coin){ return Math.max(1, parseInt(coin && (coin.pack_size || coin.gift_people), 10) || 1); }
+const PACK_DB_MISSING_MSG = "Il database non ha ancora i campi dei pack: va eseguito lo script SQL aggiornato.";
+
+function formatEuro(n){
+  const v = Number(n) || 0;
+  return v.toLocaleString("it-IT", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }) + " €";
+}
+// Prezzo di un regalo/pack: quello salvato quando è stato creato; se manca,
+// persone × prezzo a persona attuale.
+function giftPrice(coin){
+  if(coin && coin.gift_price != null && coin.gift_price !== "") return Number(coin.gift_price);
+  return (isPackCoin(coin) ? packSize(coin) : giftPeople(coin)) * giftPricePerPerson;
+}
+
+async function loadGiftPrice(){
+  try{
+    const v = await sbGetSetting("gift_price_per_person");
+    if(v != null && v !== "" && !isNaN(Number(v))) giftPricePerPerson = Number(v);
+  }catch(e){ /* resta 32 */ }
+  const display = document.getElementById("currentPriceDisplay");
+  if(display) display.textContent = formatEuro(giftPricePerPerson);
+}
+
+function openPricePicker(){
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 6px">Prezzo a persona</p>
+      <p style="margin:0 0 14px">Vale per i pack (1 gettone = 1 persona) e per le monete regalo. Cambia solo i regali creati da ora in poi.</p>
+      <div class="price-input-wrap">
+        <input type="number" inputmode="decimal" min="0" step="0.5" id="priceInput" value="${giftPricePerPerson}">
+        <span>€</span>
+      </div>
+      <button class="btn btn-primary" id="priceSaveBtn">Salva</button>
+      <button class="btn btn-secondary" id="priceCancelBtn" style="margin-top:10px">Annulla</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  const input = document.getElementById("priceInput");
+  setTimeout(() => input.focus(), 250);
+  document.getElementById("priceCancelBtn").onclick = () => closeModal(overlay);
+  const btn = document.getElementById("priceSaveBtn");
+  btn.onclick = async () => {
+    const v = Number(String(input.value).replace(",", "."));
+    if(!(v >= 0)){ showToast("Inserisci un prezzo valido.", true); return; }
+    btn.disabled = true;
+    btn.textContent = "Salvataggio…";
+    try{
+      await sbUpsertSetting("gift_price_per_person", v);
+      giftPricePerPerson = v;
+      const display = document.getElementById("currentPriceDisplay");
+      if(display) display.textContent = formatEuro(v);
+      closeModal(overlay);
+      showToast(`Prezzo a persona: ${formatEuro(v)}`);
+    }catch(e){
+      btn.disabled = false;
+      btn.textContent = "Salva";
+      showToast("Errore durante il salvataggio.", true);
+    }
+  };
+}
+
+// --- modalità pack sul telefono admin (sopravvive al ricaricamento della
+//     pagina, che avviene a ogni passaggio di gettone)
+function getPackSession(){
+  try{
+    const s = JSON.parse(localStorage.getItem(PACK_SESSION_KEY) || "null");
+    if(!s || !s.packId) return null;
+    // dopo 12 ore senza usarla la modalità pack si chiude da sola
+    if(Date.now() - (s.touched || 0) > 12 * 3600 * 1000){ clearPackSession(); return null; }
+    return s;
+  }catch(e){ return null; }
+}
+function setPackSession(s){
+  try{ localStorage.setItem(PACK_SESSION_KEY, JSON.stringify({ ...s, touched: Date.now() })); }catch(e){}
+}
+function clearPackSession(){
+  try{ localStorage.removeItem(PACK_SESSION_KEY); }catch(e){}
+}
+
+function newPackId(){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let id = "PK";
+  for(let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
+
+async function sbSelectPackCoins(packId){
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?pack_id=eq.${encodeURIComponent(packId)}&select=*&order=id.asc`, { headers: authHeaders(), cache: "no-store" });
+  if(!res.ok) throw new Error("Errore lettura pack");
+  return res.json();
+}
+
+// Scrive un gettone dentro il pack: stessa attivazione, stessa scadenza.
+async function writeCoinIntoPack(coin, pack){
+  if(coin._unregistered){
+    const sessionCode = await generateUniqueSessionCode();
+    await sbInsertCoin(coin.id, { session_code: sessionCode });
+  }
+  const base = {
+    first_scan_at: pack.firstScanAt, device_id: null,
+    is_gift: true, gift_people: pack.size,
+    pack_id: pack.packId, pack_size: pack.size, gift_price: pack.price
+  };
+  const step1 = await sbUpdateCoin(coin.id, base);
+  const step2 = await sbUpdateCoin(coin.id, { duration_value: pack.value, duration_unit: pack.unit, expires_at: pack.expiresAt });
+  return step2 || step1 || { ...coin, ...base, duration_value: pack.value, duration_unit: pack.unit, expires_at: pack.expiresAt };
+}
+
+// Crea il pack partendo dal primo gettone passato.
+async function createPackFromCoin(coin, size, value, unit){
+  const nowIso = new Date().toISOString();
+  const pack = {
+    packId: newPackId(), size, value, unit,
+    firstScanAt: nowIso,
+    expiresAt: addDuration(nowIso, value, unit).toISOString(),
+    price: size * giftPricePerPerson,
+    count: 1
+  };
+  const updated = await writeCoinIntoPack(coin, pack);
+  if(size > 1) setPackSession(pack); else clearPackSession();
+  return updated;
+}
+
+// Aggiunge il gettone passato al pack della modalità pack attiva.
+async function addCoinToActivePack(coin, session){
+  const updated = await writeCoinIntoPack(coin, session);
+  let linked = session.count + 1;
+  try{ linked = (await sbSelectPackCoins(session.packId)).length; }catch(e){}
+  if(linked >= session.size) clearPackSession();
+  else setPackSession({ ...session, count: linked });
+  return { updated, linked };
+}
+
+// Riprende la modalità pack per un pack esistente ("Aggiungi gettoni").
+function resumePackSession(packCoins){
+  const c = packCoins[0];
+  setPackSession({
+    packId: c.pack_id, size: packSize(c),
+    value: c.duration_value, unit: c.duration_unit,
+    firstScanAt: c.first_scan_at, expiresAt: c.expires_at,
+    price: giftPrice(c), count: packCoins.length
+  });
+}
+
+// Barra "modalità pack" mostrata in cima mentre si collegano i gettoni.
+function packBannerHtml(){
+  const s = getPackSession();
+  if(!s) return "";
+  return `
+    <div class="pack-banner" id="packBanner">
+      <span class="pack-banner-icon">${icons.users}</span>
+      <span class="pack-banner-text">Modalità pack · <strong>${s.count}/${s.size}</strong> gettoni<br><small>Passa il prossimo gettone piccolo</small></span>
+      <button type="button" class="btn btn-secondary btn-small" id="packBannerEnd">Fine</button>
+    </div>`;
+}
+function wirePackBanner(onEnd){
+  const b = document.getElementById("packBannerEnd");
+  if(b) b.onclick = () => { clearPackSession(); showToast("Modalità pack chiusa"); if(onEnd) onEnd(); };
+}
+
+// Cambia la durata di TUTTI i gettoni del pack.
+function handleChangePackDuration(packCoins, onDone){
+  const c = packCoins[0];
+  openDurationPicker(c.duration_value || giftDefaultValue, c.duration_unit || giftDefaultUnit, {
+    title: "Durata del pack",
+    onSave: async (v, u) => {
+      try{
+        for(const pc of packCoins) await sbSetGiftDuration(pc, v, u);
+        const s = getPackSession();
+        if(s && s.packId === c.pack_id){
+          setPackSession({ ...s, value: v, unit: u, expiresAt: addDuration(s.firstScanAt, v, u).toISOString() });
+        }
+        showToast(`Nuova durata del pack: ${formatDurationDisplay(v, u)}`);
+        if(onDone) onDone();
+      }catch(e){
+        showToast("Errore durante il salvataggio.", true);
+        throw e;
+      }
+    }
+  });
+}
+
+// Reset di tutto il pack: ogni gettone torna nuovo (nuovo codice) e normale.
+function handleResetPack(packCoins, onDone){
+  const n = packCoins.length;
+  confirmAction(`Reset del pack da ${packSize(packCoins[0])}? ${n === 1 ? "Il gettone collegato tornerà nuovo" : `I ${n} gettoni collegati torneranno nuovi`}, riutilizzabili da zero.`, async () => {
+    for(const c of packCoins) await resetCoinFields(c);
+    const s = getPackSession();
+    if(s && s.packId === packCoins[0].pack_id) clearPackSession();
+    loadCoinList();
+    if(onDone) onDone();
+  });
+}
+
+// Campi di una moneta azzerata (usato da Reset e Reset pack).
+async function resetCoinFields(coin){
+  const newSessionCode = await generateUniqueSessionCode();
+  const fields = { first_scan_at: null, expires_at: null, duration_value: null, duration_unit: null, session_code: newSessionCode, device_id: null };
+  if(giftColumnsReady(coin)){ fields.is_gift = false; fields.gift_people = null; }
+  if(Object.prototype.hasOwnProperty.call(coin, "pack_id")){ fields.pack_id = null; fields.pack_size = null; fields.gift_price = null; }
+  return sbUpdateCoin(coin.id, fields);
 }
 
 function goHome(){ window.location.search = ""; }
@@ -3659,6 +4371,7 @@ function makeSegmentedDraggable(seg, commit){
 function setupSegmentedResizeSync(){
   const realign = () => {
     positionSegmentedThumb(document.getElementById("coinFilterSegmented"), true);
+    positionSegmentedThumb(document.getElementById("modeSegmented"), true);
   };
   if(window.ResizeObserver){
     const observer = new ResizeObserver(realign);
@@ -3729,7 +4442,10 @@ const icons = {
   chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`,
   link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
   more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,
-  reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 4v5h5"/></svg>`
+  reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 4v5h5"/></svg>`,
+  gift: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>`,
+  users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>`
 };
 
 const CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // esclude 0/O/1/I per evitare ambiguità
@@ -3845,7 +4561,8 @@ function launchConfetti(){
   setTimeout(() => container.remove(), maxTotalTime + 200);
 }
 
-function showWelcomePopup(onOk){
+function showWelcomePopup(onOk, coin){
+  const gift = isGiftCoin(coin);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.style.zIndex = "250";
@@ -3854,8 +4571,12 @@ function showWelcomePopup(onOk){
       <div class="icon-circle" style="width:72px;height:72px;margin-bottom:14px;background:rgba(218,115,158,0.18);color:var(--pink-soft)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px"><path d="M12 2l2.6 6.6L21 10l-5 4.4L17.5 21 12 17.3 6.5 21 8 14.4 3 10l6.4-1.4z"/></svg>
       </div>
-      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 8px">Complimenti!</p>
-      <p>Hai guadagnato una <strong>VirtualCoin</strong> che ti dà diritto a una partita gratis.</p>
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 8px">${gift ? "Hai ricevuto un regalo!" : "Complimenti!"}</p>
+      ${isPackCoin(coin)
+        ? `<p>Questo gettone fa parte di un <strong>pack regalo da ${peopleLabel(packSize(coin))}</strong> e ti dà diritto a una partita gratis.</p>`
+        : gift
+        ? `<p>Hai ricevuto una <strong>VirtualCoin regalo</strong> che vale una partita gratis per <strong>${peopleLabel(giftPeople(coin))}</strong>.</p>`
+        : `<p>Hai guadagnato una <strong>VirtualCoin</strong> che ti dà diritto a una partita gratis.</p>`}
       <button class="btn btn-primary" id="welcomeOk">OK</button>
     </div>`;
   document.body.appendChild(overlay);
@@ -3866,10 +4587,10 @@ function showWelcomePopup(onOk){
 }
 
 // Mostra la moneta che cresce e dissolve, lasciando il posto al cerchio con la spunta verde
-function playCoinRevealAnimation(onDone){
+function playCoinRevealAnimation(onDone, coin){
   app.innerHTML = `<div class="coin-reveal">
     <div class="coin-reveal-stage">
-      <img class="coin-reveal-img" id="coinRevealImg" src="${COIN_IMG}" alt="VirtualCoin" onerror="coinImgFallback(this)">
+      <img class="coin-reveal-img" id="coinRevealImg" src="${coinImgFor(coin)}" alt="VirtualCoin" onerror="coinImgFallback(this)">
       <div class="coin-reveal-check">${icons.check}</div>
     </div>
     <p class="status-sub" style="margin:0">Verifica in corso…</p>
@@ -3890,6 +4611,9 @@ async function renderCoinView(coinId){
   if(window.history && window.history.replaceState){
     window.history.replaceState(null, "", window.location.pathname);
   }
+
+  applyGiftTheme(false);
+  let justClaimed = false; // la moneta (già attivata dallo staff) è appena stata legata a questo telefono
 
   if(!isValidCoinFormat(coinId)){
     app.innerHTML = `<div class="card coin-status card-enter">
@@ -3967,6 +4691,7 @@ async function renderCoinView(coinId){
         const updated = await sbUpdateCoinIfDeviceNull(coinId, { device_id: myDeviceId });
         if(updated){
           coin = updated;
+          justClaimed = true;
         }else{
           // Nessuna riga tornata indietro: o un altro dispositivo ha vinto la
           // corsa nel frattempo, oppure (più spesso) la scrittura è andata a
@@ -3982,6 +4707,7 @@ async function renderCoinView(coinId){
             return;
           }
           coin = recheck || { ...coin, device_id: myDeviceId };
+          justClaimed = true;
         }
       }catch(e){ /* errore di rete: si procede comunque mostrando la scheda con i dati che abbiamo */ }
     }else if(coin.device_id !== myDeviceId){
@@ -3994,10 +4720,13 @@ async function renderCoinView(coinId){
     }
   }
 
-  drawCoinStatus(coin, isFirstActivation);
+  // Un regalo arriva già attivato dallo staff: la festa (coriandoli + popup)
+  // la fa la prima volta che il destinatario lo apre sul suo telefono.
+  drawCoinStatus(coin, isFirstActivation || (isGiftCoin(coin) && justClaimed));
 }
 
 function drawCoinStatus(coin, isFirstActivation){
+  applyGiftTheme(isGiftCoin(coin));
   if(!coin){
     app.innerHTML = `<div class="card coin-status card-enter">
       <div class="icon-circle" style="background:rgba(255,59,48,0.15);color:var(--red)">${icons.x}</div>
@@ -4014,7 +4743,7 @@ function drawCoinStatus(coin, isFirstActivation){
     app.innerHTML = `<div class="card coin-status card-enter">
       <div class="icon-circle" style="background:rgba(255,59,48,0.15);color:var(--red)">${icons.x}</div>
       <p class="status-title">Scaduta</p>
-      <p class="status-sub">La validità di questa VirtualCoin è terminata.</p>
+      <p class="status-sub">La validità di questa VirtualCoin${isPackCoin(coin) ? ` (pack regalo da ${peopleLabel(packSize(coin))})` : isGiftCoin(coin) ? ` regalo (${peopleLabel(giftPeople(coin))})` : ""} è terminata.</p>
       <div class="coin-id">${coin.session_code || fakeDisplayCode(coin.id)}</div>
     </div>`;
     return;
@@ -4025,8 +4754,8 @@ function drawCoinStatus(coin, isFirstActivation){
   if(isFirstActivation){
     launchConfetti();
     showWelcomePopup(() => {
-      playCoinRevealAnimation(() => renderActiveCard(coin, expiry, true));
-    });
+      playCoinRevealAnimation(() => renderActiveCard(coin, expiry, true), coin);
+    }, coin);
   }else{
     renderActiveCard(coin, expiry, false);
   }
@@ -4036,15 +4765,24 @@ function renderActiveCard(coin, expiry, animated){
   // Contenuto del cerchio: se "animated" è true, parte dalla spunta e sfuma nella moneta;
   // se false (visite successive), la moneta è già visibile e ferma, senza animazioni.
   const iconInner = animated
-    ? `<span class="result-check">${icons.check}</span><img class="result-coin-static" src="${COIN_IMG}" alt="VirtualCoin" onerror="coinImgFallback(this)">`
-    : `<img class="result-coin-static" src="${COIN_IMG}" alt="VirtualCoin" style="opacity:1;animation:none;" onerror="coinImgFallback(this)">`;
+    ? `<span class="result-check">${icons.check}</span><img class="result-coin-static" src="${coinImgFor(coin)}" alt="VirtualCoin" onerror="coinImgFallback(this)">`
+    : `<img class="result-coin-static" src="${coinImgFor(coin)}" alt="VirtualCoin" style="opacity:1;animation:none;" onerror="coinImgFallback(this)">`;
+  const gift = isGiftCoin(coin);
+  const people = giftPeople(coin);
 
   app.innerHTML = `<div class="card coin-status${animated ? " card-enter" : ""}">
-    <p class="status-sub" style="margin:0 0 22px">Ecco la tua<br><span class="inline-brand">VIRTUAL COIN!</span></p>
+    <p class="status-sub" style="margin:0 0 22px">${isGiftCoin(coin) ? "Ecco il tuo regalo:" : "Ecco la tua"}<br><span class="inline-brand">VIRTUAL COIN!</span></p>
     <div class="icon-circle result-icon" style="background:rgba(52,199,89,0.15);color:var(--green)">
       ${iconInner}
     </div>
     <p class="status-title status-title-futuristic">Attiva</p>
+    ${gift ? `
+    <div class="gift-people-banner">
+      <span class="gift-people-banner-icon">${icons.users}</span>
+      <span class="gift-people-banner-text">${isPackCoin(coin)
+        ? `Pack regalo da <strong><span class="gift-people-banner-num">${packSize(coin)}</span> ${packSize(coin) === 1 ? "persona" : "persone"}</strong>`
+        : `Valida per <strong><span class="gift-people-banner-num">${people}</span> ${people === 1 ? "persona" : "persone"}</strong>`}</span>
+    </div>` : ""}
     <div class="date-block">
       <div class="date-row"><span>Attivata il</span><strong>${fmtDateTime(coin.first_scan_at)}</strong></div>
       <div class="date-row"><span>Scade il</span><strong>${fmtDateTime(expiry.toISOString())}</strong></div>
@@ -4100,6 +4838,8 @@ function renderAdminLogin(onSuccess, subtitle){
 let adminFocusCoinId = null;
 
 function renderAdmin(){
+  const gift = adminMode === "gift";
+  applyGiftTheme(gift);
   if(!isLoggedIn()){
     renderAdminLogin(renderAdmin);
     return;
@@ -4107,6 +4847,7 @@ function renderAdmin(){
 
   app.innerHTML = `
     <div class="card-enter">
+    ${packBannerHtml()}
     <div class="admin-header">
       <p class="admin-title">VIRTUAL COIN<span class="server-led server-led-standalone" id="serverLed" title="Verifica stato server…"></span></p>
       <div class="admin-actions">
@@ -4126,20 +4867,34 @@ function renderAdmin(){
         <button class="btn btn-secondary btn-small" id="logoutBtn">Esci</button>
       </div>
     </div>
+    <div class="segmented mode-segmented" id="modeSegmented">
+      <div class="segmented-thumb"></div>
+      <button data-mode="normal" class="${gift ? "" : "active"}">${icons.coin}Normali</button>
+      <button data-mode="gift" class="${gift ? "active" : ""}">${icons.gift}Regalo</button>
+    </div>
     <div class="duration-row">
       <button type="button" class="duration-row-text" id="changeDurationBtn">
-        Durata base :&nbsp;&nbsp;<strong id="currentDurationDisplay">…</strong>
+        ${gift ? "Durata regalo" : "Durata base"} :&nbsp;&nbsp;<strong id="currentDurationDisplay">…</strong>
         <span class="duration-row-edit-icon">${icons.pencil}</span>
       </button>
     </div>
+    ${gift ? `
+    <div class="duration-row">
+      <button type="button" class="duration-row-text" id="changePriceBtn">
+        Prezzo a persona :&nbsp;&nbsp;<strong id="currentPriceDisplay">${formatEuro(giftPricePerPerson)}</strong>
+        <span class="duration-row-edit-icon">${icons.pencil}</span>
+      </button>
+    </div>
+    <p class="notice">Passa un gettone nuovo dal telefono admin e scegli <strong>Moneta regalo</strong> (gettone grande) o <strong>Pack regalo</strong> (gettoni piccoli: dopo il primo, gli altri si aggiungono da soli).</p>
+    ` : `
     <div class="top-actions">
       <button class="btn btn-primary" id="createCoinBtn">Genera nuova VirtualCoin</button>
-    </div>
+    </div>`}
     <div class="segmented" id="coinFilterSegmented">
       <div class="segmented-thumb"></div>
       <button data-filter="all" class="active">Tutte</button>
       <button data-filter="active">Attive</button>
-      <button data-filter="never">Mai usate</button>
+      ${gift ? "" : `<button data-filter="never">Mai usate</button>`}
       <button data-filter="expired">Scadute</button>
     </div>
     <div id="coinList"></div>
@@ -4148,7 +4903,17 @@ function renderAdmin(){
 
   document.getElementById("logoutBtn").onclick = logout;
   checkServerStatus();
-  document.getElementById("createCoinBtn").onclick = handleCreateCoin;
+  const createBtn = document.getElementById("createCoinBtn");
+  if(createBtn) createBtn.onclick = handleCreateCoin;
+  const priceBtn = document.getElementById("changePriceBtn");
+  if(priceBtn) priceBtn.onclick = openPricePicker;
+  wirePackBanner(renderAdmin);
+  const modeSeg = document.getElementById("modeSegmented");
+  positionSegmentedThumb(modeSeg, true);
+  makeSegmentedDraggable(modeSeg, (btn) => {
+    // lascio finire lo scorrimento della pillola, poi cambio pannello
+    setTimeout(() => { setAdminMode(btn.dataset.mode); renderAdmin(); }, 180);
+  });
   // Cambio vista: un solo bottone tondo, come gli altri comandi dell'app.
   // L'icona mostra la vista a cui si passerà; al tocco ruota dolcemente.
   // Menu a tendina in stile iOS: si apre dal bottone ⋯ con una molla
@@ -4193,14 +4958,50 @@ function renderAdmin(){
   makeSegmentedDraggable(document.getElementById("coinFilterSegmented"), () => renderFilteredCoinList());
 
   document.getElementById("changeDurationBtn").onclick = () => {
-    openDurationPicker(currentDefaultValue || 60, currentDefaultUnit || "days");
+    if(gift){
+      openGiftDefaultDurationPicker();
+    }else{
+      openDurationPicker(currentDefaultValue || 60, currentDefaultUnit || "days");
+    }
   };
 
   // Aspetto che la vera durata di default arrivi dal server PRIMA di disegnare
   // la lista: altrimenti le coin mai attivate mostrerebbero per un attimo (o
   // stabilmente, se la lista finiva di caricare per prima) il valore di
   // partenza (60 giorni) invece di quello reale impostato in Supabase.
-  loadDefaultDuration().then(() => loadCoinList());
+  Promise.all([loadDefaultDuration(), loadGiftDefaultDuration(), loadGiftPrice()]).then(() => loadCoinList());
+}
+
+// Durata proposta alle nuove monete regalo; se ci sono regali già attivi
+// chiede se aggiornare anche quelli.
+function openGiftDefaultDurationPicker(){
+  openDurationPicker(giftDefaultValue, giftDefaultUnit, {
+    title: "Durata regalo",
+    onSave: async (v, u) => {
+      try{
+        await sbUpsertSetting("gift_duration_value", v);
+        await sbUpsertSetting("gift_duration_unit", u);
+      }catch(e){
+        showToast("Errore durante il salvataggio.", true);
+        throw e;
+      }
+      giftDefaultValue = v;
+      giftDefaultUnit = u;
+      const display = document.getElementById("currentDurationDisplay");
+      if(display) display.textContent = formatDurationDisplay(v, u);
+      const now = new Date();
+      const hasActiveGifts = allCoinsCache.some(c => isGiftCoin(c) && c.first_scan_at && (!c.expires_at || new Date(c.expires_at) > now));
+      if(hasActiveGifts){
+        setTimeout(() => showApplyScopeModal(async (applyToActive) => {
+          if(applyToActive){
+            try{ await applyGiftDurationToActiveGifts(v, u); }
+            catch(e){ showToast("Errore durante l'aggiornamento dei regali già attivi.", true); }
+          }
+          loadCoinList();
+        }), 220);
+      }
+    }
+  });
 }
 
 /* ============================================================
@@ -4251,9 +5052,9 @@ async function loadDefaultDuration(){
     const unit = await sbGetSetting("default_duration_unit");
     currentDefaultValue = parseInt(value, 10) || 60;
     currentDefaultUnit = unit || "days";
-    display.textContent = formatDurationDisplay(currentDefaultValue, currentDefaultUnit);
+    if(display && adminMode !== "gift") display.textContent = formatDurationDisplay(currentDefaultValue, currentDefaultUnit);
   }catch(e){
-    display.textContent = "Errore caricamento";
+    if(display && adminMode !== "gift") display.textContent = "Errore caricamento";
   }
 }
 
@@ -4263,7 +5064,9 @@ const DURATION_UNITS = {
   mesi:      { label: "Mesi",      max: 12 }
 };
 
-function openDurationPicker(currentValue, currentUnitPg){
+// opts (facoltativo): { title, saveLabel, onSave(value, unit) } — se c'è onSave
+// la durata scelta viene passata a lui invece di diventare la durata base.
+function openDurationPicker(currentValue, currentUnitPg, opts = {}){
   let selectedUnit = PGUNIT_TO_SEGMENT[currentUnitPg] || "giorni";
   let selectedValue = Math.min(Math.max(currentValue, 1), DURATION_UNITS[selectedUnit].max);
 
@@ -4271,7 +5074,7 @@ function openDurationPicker(currentValue, currentUnitPg){
   overlay.className = "modal-overlay";
   overlay.innerHTML = `
     <div class="modal-box">
-      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 18px">Cambia durata</p>
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 18px">${opts.title || "Cambia durata"}</p>
       <div class="segmented" id="unitSegmented">
         <button data-unit="giorni">Giorni</button>
         <button data-unit="settimane">Settimane</button>
@@ -4282,7 +5085,7 @@ function openDurationPicker(currentValue, currentUnitPg){
         <div class="drum" id="valueDrum"></div>
       </div>
       <p class="status-sub" id="durationPreview" style="margin-bottom:18px"></p>
-      <button class="btn btn-primary" id="confirmDurationBtn">Salva durata</button>
+      <button class="btn btn-primary" id="confirmDurationBtn">${opts.saveLabel || "Salva durata"}</button>
       <button class="btn btn-secondary" id="cancelDurationBtn" style="margin-top:10px">Annulla</button>
     </div>`;
   document.body.appendChild(overlay);
@@ -4352,6 +5155,16 @@ function openDurationPicker(currentValue, currentUnitPg){
   document.getElementById("confirmDurationBtn").onclick = async () => {
     const btn = document.getElementById("confirmDurationBtn");
     const pgUnit = SEGMENT_TO_PGUNIT[selectedUnit];
+    if(opts.onSave){
+      btn.textContent = "Salvataggio…";
+      try{
+        await opts.onSave(selectedValue, pgUnit);
+        closeModal(overlay);
+      }catch(e){
+        btn.textContent = opts.saveLabel || "Salva durata";
+      }
+      return;
+    }
     btn.textContent = "Salvataggio…";
     try{
       await sbSetSetting("default_duration_value", selectedValue);
@@ -4366,7 +5179,7 @@ function openDurationPicker(currentValue, currentUnitPg){
         showApplyScopeModal(async (applyToActive) => {
           if(applyToActive){
             try{
-              await sbApplyDurationToActiveCoins(selectedValue, pgUnit);
+              await applyNormalDurationKeepingGifts(selectedValue, pgUnit);
             }catch(e){
               alert("Errore durante l'aggiornamento delle monete già attive.");
             }
@@ -4856,7 +5669,7 @@ function updateCalendarCard(activationsByDate){
 async function renderStats(){
   app.innerHTML = `
     <div class="card-enter">
-      ${pageHeaderHtml("Statistiche", { showBack: true })}
+      ${pageHeaderHtml(adminMode === "gift" ? "Statistiche regalo" : "Statistiche", { showBack: true })}
       <div class="loading">Caricamento…</div>
     </div>
   `;
@@ -4868,7 +5681,7 @@ async function renderStats(){
   }catch(e){
     app.innerHTML = `
       <div class="card-enter">
-        ${pageHeaderHtml("Statistiche", { showBack: true })}
+        ${pageHeaderHtml(adminMode === "gift" ? "Statistiche regalo" : "Statistiche", { showBack: true })}
         <div class="error-text">Errore nel caricamento delle statistiche.</div>
       </div>
     `;
@@ -4876,6 +5689,7 @@ async function renderStats(){
     return;
   }
 
+  coins = coins.filter(c => adminMode === "gift" ? isGiftCoin(c) : !isGiftCoin(c));
   const s = computeStats(coins);
   statsChartData = { activationsByDate: s.activationsByDate, activationsByMonth: s.activationsByMonth };
   statsChartRange = "week";
@@ -4887,7 +5701,7 @@ async function renderStats(){
 
   app.innerHTML = `
     <div class="card-enter">
-      ${pageHeaderHtml("Statistiche", { showBack: true })}
+      ${pageHeaderHtml(adminMode === "gift" ? "Statistiche regalo" : "Statistiche", { showBack: true })}
       <div class="stats-grid">
         <div class="stat-tile"><div class="stat-number" style="color:var(--green)">${s.active}</div><div class="stat-label">Attive ora</div></div>
         <div class="stat-tile"><div class="stat-number">${s.thisWeek}</div><div class="stat-label">Attivate<br>questa settimana</div></div>
@@ -4980,8 +5794,18 @@ function renderFilteredCoinList(){
   const listEl = document.getElementById("coinList");
   if(!listEl) return;
 
-  if(!allCoinsCache.length){
-    listEl.innerHTML = `<div class="loading coin-list-empty">Nessuna VirtualCoin registrata.</div>`;
+  const gift = adminMode === "gift";
+  // Ogni pannello vede solo le sue monete: regalo da una parte, normali dall'altra.
+  const modeCoins = allCoinsCache.filter(c => gift ? isGiftCoin(c) : !isGiftCoin(c));
+
+  if(gift && allCoinsCache.length && !giftColumnsReady(allCoinsCache[0])){
+    listEl.innerHTML = `<div class="error-text coin-list-empty">${GIFT_DB_MISSING_MSG}</div>`;
+    fadeInList(listEl);
+    return;
+  }
+
+  if(!modeCoins.length){
+    listEl.innerHTML = `<div class="loading coin-list-empty">${gift ? "Nessuna moneta regalo." : "Nessuna VirtualCoin registrata."}</div>`;
     fadeInList(listEl);
     return;
   }
@@ -4990,7 +5814,7 @@ function renderFilteredCoinList(){
   const filter = activeFilterBtn ? activeFilterBtn.dataset.filter : "all";
 
   const now = new Date();
-  let coins = allCoinsCache.filter(c => {
+  let coins = modeCoins.filter(c => {
     const expiry = effectiveExpiry(c);
     if(filter === "never" && c.first_scan_at) return false;
     if(filter === "active" && (!c.first_scan_at || (expiry && now >= expiry))) return false;
@@ -4999,25 +5823,45 @@ function renderFilteredCoinList(){
   });
 
   // Ordine: Attive prima, poi Mai usate, poi Scadute — così con il filtro
-  // "Tutte" selezionato la lista non risulta disordinata.
+  // "Tutte" selezionato la lista non risulta disordinata. Dentro ogni gruppo
+  // la prima è sempre la moneta attivata più di recente.
   const statusRank = c => {
     const expiry = effectiveExpiry(c);
     if(!c.first_scan_at) return 1; // mai usata
     if(expiry && now >= expiry) return 2; // scaduta
     return 0; // attiva
   };
-  coins = coins.slice().sort((a, b) => statusRank(a) - statusRank(b));
+  coins = coins.slice().sort((a, b) => (statusRank(a) - statusRank(b)) || byActivationDesc(a, b));
+
+  // Pannello regalo: i gettoni dello stesso pack diventano UNA riga.
+  const packGroups = {};
+  if(gift){
+    allCoinsCache.filter(isPackCoin).forEach(c => { (packGroups[c.pack_id] = packGroups[c.pack_id] || []).push(c); });
+  }
+  const seenPacks = new Set();
+  const items = [];
+  coins.forEach(c => {
+    if(gift && isPackCoin(c)){
+      if(seenPacks.has(c.pack_id)) return;
+      seenPacks.add(c.pack_id);
+      items.push({ pack: packGroups[c.pack_id] });
+    }else{
+      items.push({ coin: c });
+    }
+  });
 
   if(!coins.length){
-    listEl.innerHTML = `<div class="loading coin-list-empty">Nessuna VirtualCoin in questa categoria.</div>`;
+    listEl.innerHTML = `<div class="loading coin-list-empty">${gift ? "Nessuna moneta regalo in questa categoria." : "Nessuna VirtualCoin in questa categoria."}</div>`;
     fadeInList(listEl);
     return;
   }
 
-  listEl.innerHTML = coins.map(c => coinRowHtml(c.id, c)).join("");
+  listEl.innerHTML = items.map(it => it.pack ? packRowHtml(it.pack) : coinRowHtml(it.coin.id, it.coin)).join("");
   fadeInList(listEl);
 
-  coins.forEach(c => {
+  items.filter(it => it.pack).forEach(it => wirePackRow(it.pack));
+
+  items.filter(it => it.coin).map(it => it.coin).forEach(c => {
     const row = document.getElementById(`row-${cssId(c.id)}`);
     const manualBtn = row.querySelector(".btn-manual-activate");
     if(manualBtn) manualBtn.onclick = () => handleManualActivate(c);
@@ -5026,6 +5870,18 @@ function renderFilteredCoinList(){
       e.stopPropagation();
       closeAllCoinOverflowMenus();
       handleUnlockDevice(c);
+    };
+    const peopleBtns = row.querySelectorAll(".btn-gift-people");
+    peopleBtns.forEach(b => b.onclick = (e) => {
+      e.stopPropagation();
+      closeAllCoinOverflowMenus();
+      openPeoplePicker(c, () => loadCoinList());
+    });
+    const giftDurBtn = row.querySelector(".btn-gift-duration");
+    if(giftDurBtn) giftDurBtn.onclick = (e) => {
+      e.stopPropagation();
+      closeAllCoinOverflowMenus();
+      handleChangeGiftDuration(c, () => loadCoinList());
     };
     row.querySelector(".btn-delete-coin").onclick = (e) => {
       e.stopPropagation();
@@ -5131,6 +5987,94 @@ function fakeDisplayCode(id){
   return code;
 }
 
+// Riga del pannello per un pack intero (tutti i suoi gettoni insieme).
+function packRowHtml(packCoins){
+  const c = packCoins[0];
+  const size = packSize(c);
+  const expiry = effectiveExpiry(c);
+  const now = new Date();
+  const expired = expiry && now >= expiry;
+  const used = packCoins.filter(pc => pc.device_id).length;
+  const session = getPackSession();
+  const collecting = session && session.packId === c.pack_id;
+  const badge = expired
+    ? `<span class="badge badge-red">Scaduto</span>`
+    : `<span class="badge ${used ? "badge-green" : "badge-amber"}">${used ? `Usati ${used}/${packCoins.length}` : "Attivo · in attesa"}</span>`;
+  const codes = packCoins.map(pc => `<span class="pack-code">${pc.session_code || fakeDisplayCode(pc.id)}</span>`).join("")
+    + Array(Math.max(0, size - packCoins.length)).fill(`<span class="pack-code pack-code-empty">······</span>`).join("");
+  return `
+  <div class="coin-row coin-row-pack" id="row-${cssId(c.pack_id)}">
+    <div class="coin-row-top">
+      <div>
+        <div class="pack-row-title">Pack da ${size}</div>
+        <div class="coin-row-chips">
+          <span class="gift-chip">${icons.users}${packCoins.length}/${size} gettoni</span>
+          <span class="gift-chip">${formatEuro(giftPrice(c))}</span>
+        </div>
+      </div>
+      <div class="coin-row-top-right">
+        ${badge}
+        <span class="coin-row-chevron">${icons.chevron}</span>
+        <div class="coin-overflow-wrap">
+          <button type="button" class="icon-btn icon-btn-xs btn-overflow-menu" aria-label="Altre azioni">${icons.more}</button>
+          <div class="coin-overflow-menu hidden">
+            <button type="button" class="coin-overflow-item btn-pack-duration">Cambia durata</button>
+            <button type="button" class="coin-overflow-item coin-overflow-item-danger btn-pack-reset">Reset pack</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="coin-row-details">
+      <div class="pack-codes">${codes}</div>
+      <div class="coin-row-meta">
+        Creato il: ${fmtDate(c.first_scan_at)}<br>
+        Scade il: ${expiry ? fmtDate(expiry.toISOString()) : "—"} · Durata: <strong class="coin-row-duration">${derivedDurationLabel(c)}</strong>
+      </div>
+      <div class="btn-row">
+        ${packCoins.length < size && !collecting ? `<button class="btn btn-secondary btn-small btn-pack-add">Aggiungi gettoni</button>` : ""}
+        <button class="btn btn-secondary btn-small btn-pack-reset btn-with-icon">${icons.reset}Reset pack</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function wirePackRow(packCoins){
+  const row = document.getElementById(`row-${cssId(packCoins[0].pack_id)}`);
+  if(!row) return;
+  row.querySelectorAll(".btn-pack-reset").forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    closeAllCoinOverflowMenus();
+    handleResetPack(packCoins, () => renderAdmin());
+  });
+  row.querySelector(".btn-pack-duration").onclick = (e) => {
+    e.stopPropagation();
+    closeAllCoinOverflowMenus();
+    handleChangePackDuration(packCoins, () => loadCoinList());
+  };
+  const add = row.querySelector(".btn-pack-add");
+  if(add) add.onclick = (e) => {
+    e.stopPropagation();
+    resumePackSession(packCoins);
+    showToast("Modalità pack attiva: passa i gettoni dal telefono");
+    renderAdmin();
+  };
+  row.querySelector(".btn-overflow-menu").onclick = (e) => {
+    e.stopPropagation();
+    const menu = row.querySelector(".coin-overflow-menu");
+    const wasHidden = menu.classList.contains("hidden");
+    closeAllCoinOverflowMenus();
+    if(wasHidden) menu.classList.remove("hidden");
+  };
+  row.querySelector(".coin-row-top").onclick = () => {
+    if(document.getElementById("coinList").classList.contains("coin-list-as-list")){
+      const details = row.querySelector(".coin-row-details");
+      const expanding = !row.classList.contains("expanded");
+      if(details && expanding) details.style.setProperty("--details-h", details.scrollHeight + "px");
+      row.classList.toggle("expanded", expanding);
+    }
+  };
+}
+
 function coinRowHtml(id, coin){
   const expiry = effectiveExpiry(coin);
   return `
@@ -5142,6 +6086,7 @@ function coinRowHtml(id, coin){
           <button type="button" class="icon-btn icon-btn-xs btn-view-link" aria-label="Vedi link">${icons.link}</button>
         </div>
         ${coin.label ? `<div class="coin-row-label">${coin.label}</div>` : ""}
+        ${isGiftCoin(coin) ? `<div class="coin-row-chips"><button type="button" class="gift-chip gift-chip-btn btn-gift-people" aria-label="Cambia persone">${icons.users}${peopleLabel(giftPeople(coin))}</button><span class="gift-chip">${formatEuro(giftPrice(coin))}</span></div>` : ""}
       </div>
       <div class="coin-row-top-right">
         ${statusBadge(coin)}
@@ -5149,6 +6094,9 @@ function coinRowHtml(id, coin){
         <div class="coin-overflow-wrap">
           <button type="button" class="icon-btn icon-btn-xs btn-overflow-menu" aria-label="Altre azioni">${icons.more}</button>
           <div class="coin-overflow-menu hidden">
+            ${isGiftCoin(coin) ? `
+            <button type="button" class="coin-overflow-item btn-gift-people">Cambia persone</button>
+            <button type="button" class="coin-overflow-item btn-gift-duration">Cambia durata</button>` : ""}
             <button type="button" class="coin-overflow-item btn-unlock-device">Cambio dispositivo</button>
             <button type="button" class="coin-overflow-item coin-overflow-item-danger btn-delete-coin">Elimina</button>
           </div>
@@ -5246,12 +6194,16 @@ function showGeneratedLinkPopup(code){
 function handleReset(coin, onDone){
   const currentCode = coin.session_code || fakeDisplayCode(coin.id);
   const doReset = async () => {
-    const newSessionCode = await generateUniqueSessionCode();
-    await sbUpdateCoin(coin.id, { first_scan_at: null, expires_at: null, duration_value: null, duration_unit: null, session_code: newSessionCode, device_id: null });
+    // Il reset la riporta anche a moneta normale e la toglie da un eventuale pack.
+    await resetCoinFields(coin);
     loadCoinList();
     if(onDone) onDone();
   };
-  confirmAction(`Reset di "${currentCode}"? Tornerà riutilizzabile da zero con un nuovo codice.`, doReset);
+  confirmAction(isPackCoin(coin)
+    ? `Togliere "${currentCode}" dal pack? Tornerà un gettone nuovo, riutilizzabile da zero.`
+    : isGiftCoin(coin)
+    ? `Reset del regalo "${currentCode}"? Tornerà una moneta normale, riutilizzabile da zero con un nuovo codice.`
+    : `Reset di "${currentCode}"? Tornerà riutilizzabile da zero con un nuovo codice.`, doReset);
 }
 
 function handleDeleteCoin(coin){
@@ -5263,6 +6215,19 @@ function handleDeleteCoin(coin){
 }
 
 function handleManualActivate(coin){
+  const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  showCoinTypeChoice(currentCode, () => handleManualActivateNormal(coin), () => {
+    if(!giftColumnsReady(coin)){ showToast(GIFT_DB_MISSING_MSG, true); return; }
+    openGiftSetupModal(coin, (updated) => {
+      setAdminMode("gift");
+      renderAdmin();
+      adminFocusCoinId = updated.id;
+      showManualActivationPopup(updated);
+    });
+  });
+}
+
+function handleManualActivateNormal(coin){
   const currentCode = coin.session_code || fakeDisplayCode(coin.id);
   confirmAction(`Attivare "${currentCode}" senza NFC? Utile se il telefono del cliente non legge gli NFC. La moneta sarà subito attiva; il primo telefono che apre il link ne diventerà il proprietario.`, async () => {
     const updated = await sbUpdateCoin(coin.id, { first_scan_at: new Date().toISOString() });
@@ -5287,8 +6252,8 @@ function showManualActivationPopup(coin){
       <div class="icon-circle" style="width:64px;height:64px;margin-bottom:12px;background:rgba(52,199,89,0.15);color:var(--green)">
         ${icons.check}
       </div>
-      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px">VirtualCoin attivata</p>
-      <p style="margin-bottom:14px">Codice: <strong>${displayCode}</strong></p>
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px">${isGiftCoin(coin) ? "Regalo attivato" : "VirtualCoin attivata"}</p>
+      <p style="margin-bottom:14px">Codice: <strong>${displayCode}</strong>${isGiftCoin(coin) ? ` · ${peopleLabel(giftPeople(coin))}` : ""}</p>
       <div class="qr-wrap">${qrSvg}</div>
       <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">Fai inquadrare questo QR code al cliente per aprire subito la sua VirtualCoin, oppure copia il link qui sotto.</p>
       <button class="btn btn-primary" id="copyManualActivationLinkBtn">Copia link</button>
@@ -5366,11 +6331,11 @@ function confirmActionTyped(message, expectedCode, onConfirm){
 // Scheda di gestione mostrata quando un DISPOSITIVO ADMIN passa una moneta
 // sotto l'NFC: la moneta viene riconosciuta senza agganciarla al telefono
 // (niente "Attiva" lato cliente), e si può resettarla o trovarla nell'elenco.
-async function renderAdminCoinScan(coinId){
+async function renderAdminCoinScan(coinId, opts = {}){
   if(!isLoggedIn()){
     const ok = await restoreAdminSession();
     if(!ok){
-      renderAdminLogin(() => renderAdminCoinScan(coinId), "Accedi per gestire questa VirtualCoin.");
+      renderAdminLogin(() => renderAdminCoinScan(coinId, opts), "Accedi per gestire questa VirtualCoin.");
       return;
     }
   }
@@ -5387,14 +6352,106 @@ async function renderAdminCoinScan(coinId){
         <p class="status-sub" style="margin-bottom:18px">Controlla la connessione e riprova.</p>
         <button class="btn btn-primary" id="scanRetryBtn">Riprova</button>
       </div>`;
-    document.getElementById("scanRetryBtn").onclick = () => renderAdminCoinScan(coinId);
+    document.getElementById("scanRetryBtn").onclick = () => renderAdminCoinScan(coinId, opts);
     return;
   }
 
   touchAdminDevice().catch(() => {});
 
+  // Modalità pack attiva: il gettone passato entra da solo nel pack, senza popup.
+  const session = getPackSession();
+  if(session && !opts.skipPack && isValidCoinFormat(coinId)){
+    if(coin && !Object.prototype.hasOwnProperty.call(coin, "pack_id")){
+      showToast(PACK_DB_MISSING_MSG, true);
+    }else if(coin && coin.pack_id === session.packId){
+      showToast("Questo gettone è già nel pack");
+      renderPackScanCard(coin);
+      return;
+    }else{
+      const target = coin || { id: coinId, _unregistered: true };
+      const doAdd = async () => {
+        applyGiftTheme(true);
+        app.innerHTML = `<div class="card coin-status card-enter"><p class="status-sub" style="margin:0">Aggiungo al pack…</p></div>`;
+        try{
+          const { updated, linked } = await addCoinToActivePack(target, session);
+          showToast(linked >= session.size ? `Pack completo: ${linked}/${session.size} gettoni` : `Gettone aggiunto: ${linked}/${session.size}`);
+          renderPackScanCard(updated);
+        }catch(e){
+          showToast("Errore: il gettone non è stato aggiunto al pack.", true);
+          renderAdminCoinScan(coinId, { ...opts, skipPack: true });
+        }
+      };
+      // Gettone già usato (o in un altro pack/regalo): chiedo prima di toccarlo.
+      if(coin && (coin.first_scan_at || coin.device_id)){
+        applyGiftTheme(true);
+        const code = coin.session_code || fakeDisplayCode(coin.id);
+        app.innerHTML = `
+          <div class="card coin-status card-enter">
+            ${packBannerHtml()}
+            <p class="status-sub" style="margin:0 0 6px">Modalità pack</p>
+            <p class="status-title">${code}</p>
+            <div style="margin:6px 0 14px">${statusBadge(coin)}</div>
+            <p class="status-sub" style="margin-bottom:18px">Questo gettone ${isPackCoin(coin) ? "è già in un altro pack" : isGiftCoin(coin) ? "è già una moneta regalo" : "risulta già usato"}. Se lo aggiungi al pack riparte da zero.</p>
+            <button class="btn btn-primary" id="packForceAddBtn">Aggiungi comunque al pack</button>
+            <button class="btn btn-secondary" id="packSkipBtn" style="margin-top:10px">Lascialo com'è</button>
+          </div>`;
+        wirePackBanner(() => renderAdminCoinScan(coinId, opts));
+        document.getElementById("packForceAddBtn").onclick = doAdd;
+        document.getElementById("packSkipBtn").onclick = () => renderAdminCoinScan(coinId, { ...opts, skipPack: true });
+        return;
+      }
+      doAdd();
+      return;
+    }
+  }
+
+  // Moneta non ancora attivata (o mai registrata): prima di tutto il popup
+  // "normale o regalo?". Le monete già attive sanno già cosa sono.
+  const isNew = !coin || !coin.first_scan_at;
+  if(isNew && !opts.type){
+    applyGiftTheme(false);
+    const code = coin ? (coin.session_code || fakeDisplayCode(coin.id)) : fakeDisplayCode(coinId);
+    app.innerHTML = `
+      <div class="card coin-status card-enter">
+        <p class="status-sub" style="margin:0 0 6px">Modalità admin · moneta nuova</p>
+        <p class="status-title">${code}</p>
+        <p class="status-sub" style="margin-bottom:0">Scegli che tipo di moneta è.</p>
+      </div>`;
+    showCoinTypeChoice(code,
+      () => renderAdminCoinScan(coinId, { type: "normal" }),
+      () => {
+        if(coin && !giftColumnsReady(coin)){
+          showToast(GIFT_DB_MISSING_MSG, true);
+          renderAdminCoinScan(coinId, { type: "normal" });
+          return;
+        }
+        renderAdminCoinScan(coinId, { type: "gift" });
+      },
+      () => {
+        if(coin && !Object.prototype.hasOwnProperty.call(coin, "pack_id")){
+          showToast(PACK_DB_MISSING_MSG, true);
+          renderAdminCoinScan(coinId, { type: "normal" });
+          return;
+        }
+        renderAdminCoinScan(coinId, { type: "pack" });
+      });
+    return;
+  }
+
+  if(isNew && opts.type === "gift" && isValidCoinFormat(coinId)){
+    renderGiftSetupCard(coin || { id: coinId, _unregistered: true });
+    return;
+  }
+  if(isNew && opts.type === "pack" && isValidCoinFormat(coinId)){
+    renderPackSetupCard(coin || { id: coinId, _unregistered: true });
+    return;
+  }
+
+  applyGiftTheme(isGiftCoin(coin));
+
   const goPanel = (focusId) => {
     adminFocusCoinId = focusId || null;
+    setAdminMode(isGiftCoin(coin) ? "gift" : "normal");
     history.replaceState(null, "", window.location.pathname + "?admin");
     renderAdmin();
   };
@@ -5411,28 +6468,188 @@ async function renderAdminCoinScan(coinId){
     return;
   }
 
+  if(isPackCoin(coin)){
+    renderPackScanCard(coin);
+    return;
+  }
+
+  const gift = isGiftCoin(coin);
   const expiry = effectiveExpiry(coin);
   const code = coin.session_code || fakeDisplayCode(coin.id);
   const canReset = !!(coin.first_scan_at || coin.device_id);
   app.innerHTML = `
     <div class="card coin-status card-enter">
-      <p class="status-sub" style="margin:0 0 6px">Modalità admin · moneta riconosciuta</p>
+      <p class="status-sub" style="margin:0 0 6px">Modalità admin · ${gift ? "moneta regalo" : "moneta riconosciuta"}</p>
       <p class="status-title">${code}</p>
       ${coin.label ? `<p class="status-sub" style="margin:0 0 10px">${coin.label}</p>` : ""}
-      <div style="margin:6px 0 16px">${statusBadge(coin)}</div>
+      <div style="margin:6px 0 16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">
+        ${statusBadge(coin)}
+        ${gift ? `<button type="button" class="gift-chip gift-chip-btn" id="scanPeopleBtn">${icons.users}${peopleLabel(giftPeople(coin))}</button><span class="gift-chip">${formatEuro(giftPrice(coin))}</span>` : ""}
+      </div>
       <p class="note-text" style="margin-bottom:22px">
         Attivata il: ${fmtDate(coin.first_scan_at)}<br>
         Scade il: ${expiry ? fmtDate(expiry.toISOString()) : "—"} · Durata: <strong>${derivedDurationLabel(coin)}</strong>
       </p>
       <button class="btn btn-primary" id="scanPanelBtn">Trova nel pannello</button>
       ${canReset ? `<button class="btn btn-secondary btn-with-icon" id="scanResetBtn" style="margin-top:10px">${icons.reset}Reset</button>` : ""}
+      ${gift ? `<button class="btn btn-secondary" id="scanGiftDurationBtn" style="margin-top:10px">Cambia durata</button>` : ""}
       ${coin.device_id ? `<button class="btn btn-secondary" id="scanUnlockBtn" style="margin-top:10px">Cambio dispositivo</button>` : ""}
     </div>`;
+  const again = () => renderAdminCoinScan(coin.id, { type: "normal" });
   document.getElementById("scanPanelBtn").onclick = () => goPanel(coin.id);
   const resetBtn = document.getElementById("scanResetBtn");
   if(resetBtn) resetBtn.onclick = () => handleReset(coin, () => renderAdminCoinScan(coin.id));
   const unlockBtn = document.getElementById("scanUnlockBtn");
-  if(unlockBtn) unlockBtn.onclick = () => handleUnlockDevice(coin, () => renderAdminCoinScan(coin.id));
+  if(unlockBtn) unlockBtn.onclick = () => handleUnlockDevice(coin, again);
+  const peopleBtn = document.getElementById("scanPeopleBtn");
+  if(peopleBtn) peopleBtn.onclick = () => openPeoplePicker(coin, again);
+  const giftDurBtn = document.getElementById("scanGiftDurationBtn");
+  if(giftDurBtn) giftDurBtn.onclick = () => handleChangeGiftDuration(coin, again);
+}
+
+// Scheda "nuovo pack": quanti gettoni (1 a persona) e per quanto tempo.
+// Il gettone appena passato è il primo del pack.
+function renderPackSetupCard(coin){
+  applyGiftTheme(true);
+  const state = { isPack: true, people: 5, value: giftDefaultValue, unit: giftDefaultUnit };
+  const code = coin.session_code || fakeDisplayCode(coin.id);
+  app.innerHTML = `
+    <div class="card coin-status card-enter" id="packSetupCard">
+      <p class="status-sub" style="margin:0 0 6px">Modalità admin · nuovo pack regalo</p>
+      <p class="status-title">${code}</p>
+      <div style="margin:6px 0 18px"><span class="gift-chip">${icons.users}Primo gettone del pack</span></div>
+      ${giftSetupHtml(state)}
+      <button class="btn btn-primary" id="packOkBtn">OK, crea pack</button>
+      <button class="btn btn-secondary" id="packBackBtn" style="margin-top:10px">Indietro</button>
+    </div>`;
+  const card = document.getElementById("packSetupCard");
+  const refresh = wireGiftSetup(card, state);
+  const startValue = state.value, startUnit = state.unit;
+  Promise.all([loadGiftDefaultDuration(), loadGiftPrice()]).then(() => {
+    if(state.value === startValue && state.unit === startUnit){
+      state.value = giftDefaultValue;
+      state.unit = giftDefaultUnit;
+    }
+    if(document.body.contains(card)) refresh();
+  });
+  document.getElementById("packBackBtn").onclick = () => renderAdminCoinScan(coin.id, { skipPack: true });
+  const okBtn = document.getElementById("packOkBtn");
+  okBtn.onclick = async () => {
+    okBtn.disabled = true;
+    okBtn.textContent = "Creazione…";
+    try{
+      const updated = await createPackFromCoin(coin, state.people, state.value, state.unit);
+      showToast(state.people > 1 ? `Pack creato: passa gli altri ${state.people - 1} gettoni` : "Pack creato");
+      renderPackScanCard(updated);
+    }catch(e){
+      okBtn.disabled = false;
+      okBtn.textContent = "OK, crea pack";
+      showToast("Errore durante la creazione del pack. Riprova.", true);
+    }
+  };
+}
+
+// Scheda admin di un gettone che fa parte di un pack: mostra il pack intero.
+async function renderPackScanCard(coin){
+  applyGiftTheme(true);
+  let packCoins = [coin];
+  try{
+    const rows = await sbSelectPackCoins(coin.pack_id);
+    if(rows.length) packCoins = rows;
+  }catch(e){ /* mostro almeno questo gettone */ }
+  const current = packCoins.find(c => c.id === coin.id) || coin;
+  const size = packSize(current);
+  const linked = packCoins.length;
+  const session = getPackSession();
+  const collecting = !!(session && session.packId === current.pack_id);
+  const expiry = effectiveExpiry(current);
+  const codes = packCoins.map(c =>
+      `<span class="pack-code ${c.id === current.id ? "pack-code-current" : ""}">${c.session_code || fakeDisplayCode(c.id)}</span>`).join("")
+    + Array(Math.max(0, size - linked)).fill(`<span class="pack-code pack-code-empty">······</span>`).join("");
+  app.innerHTML = `
+    <div class="card coin-status card-enter">
+      ${collecting ? packBannerHtml() : ""}
+      <p class="status-sub" style="margin:0 0 6px">Modalità admin · pack regalo</p>
+      <p class="status-title">Pack da ${size}</p>
+      <div style="margin:6px 0 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">
+        ${statusBadge(current)}
+        <span class="gift-chip">${icons.users}${peopleLabel(size)}</span>
+        <span class="gift-chip">${formatEuro(giftPrice(current))}</span>
+      </div>
+      <p class="note-text" style="margin-bottom:6px">Gettoni collegati: <strong>${linked} di ${size}</strong> · questo è evidenziato</p>
+      <div class="pack-codes">${codes}</div>
+      <p class="note-text" style="margin-bottom:22px">
+        Creato il: ${fmtDate(current.first_scan_at)}<br>
+        Scade il: ${expiry ? fmtDate(expiry.toISOString()) : "—"} · Durata: <strong>${derivedDurationLabel(current)}</strong>
+      </p>
+      ${!collecting && linked < size ? `<button class="btn btn-primary" id="packResumeBtn">Aggiungi gettoni (${size - linked} mancanti)</button>` : ""}
+      <button class="btn ${!collecting && linked < size ? "btn-secondary" : "btn-primary"}" id="packPanelBtn" ${!collecting && linked < size ? 'style="margin-top:10px"' : ""}>Trova nel pannello</button>
+      <button class="btn btn-secondary" id="packDurationBtn" style="margin-top:10px">Cambia durata pack</button>
+      ${current.device_id ? `<button class="btn btn-secondary" id="packUnlockBtn" style="margin-top:10px">Cambio dispositivo</button>` : ""}
+      <button class="btn btn-secondary btn-with-icon" id="packRemoveBtn" style="margin-top:10px">${icons.reset}Togli questo gettone</button>
+      <button class="btn btn-secondary btn-with-icon" id="packResetBtn" style="margin-top:10px">${icons.reset}Reset pack intero</button>
+    </div>`;
+  const again = () => renderAdminCoinScan(current.id, { skipPack: true });
+  wirePackBanner(again);
+  const resume = document.getElementById("packResumeBtn");
+  if(resume) resume.onclick = () => { resumePackSession(packCoins); showToast("Modalità pack attiva: passa i gettoni"); again(); };
+  document.getElementById("packPanelBtn").onclick = () => {
+    adminFocusCoinId = current.pack_id;
+    setAdminMode("gift");
+    history.replaceState(null, "", window.location.pathname + "?admin");
+    renderAdmin();
+  };
+  document.getElementById("packDurationBtn").onclick = () => handleChangePackDuration(packCoins, again);
+  const unlock = document.getElementById("packUnlockBtn");
+  if(unlock) unlock.onclick = () => handleUnlockDevice(current, again);
+  document.getElementById("packRemoveBtn").onclick = () => handleReset(current, () => renderAdminCoinScan(current.id, { skipPack: true }));
+  document.getElementById("packResetBtn").onclick = () => handleResetPack(packCoins, () => renderAdminCoinScan(current.id, { skipPack: true }));
+}
+
+// Scheda "nuova moneta regalo": prima dell'attivazione si sceglie per
+// quante persone vale e per quanto tempo, poi OK.
+function renderGiftSetupCard(coin){
+  applyGiftTheme(true);
+  const state = { people: 2, value: giftDefaultValue, unit: giftDefaultUnit };
+  const code = coin.session_code || fakeDisplayCode(coin.id);
+  app.innerHTML = `
+    <div class="card coin-status card-enter" id="giftSetupCard">
+      <p class="status-sub" style="margin:0 0 6px">Modalità admin · nuova moneta regalo</p>
+      <p class="status-title">${code}</p>
+      <div style="margin:6px 0 18px"><span class="gift-chip">${icons.gift}Regalo</span></div>
+      ${giftSetupHtml(state)}
+      <button class="btn btn-primary" id="giftOkBtn">OK, attiva regalo</button>
+      <button class="btn btn-secondary" id="giftBackBtn" style="margin-top:10px">Indietro</button>
+    </div>`;
+  const card = document.getElementById("giftSetupCard");
+  const refreshSetup = wireGiftSetup(card, state);
+  loadGiftPrice().then(refreshSetup);
+  // La durata proposta arriva dal server: aggiorno appena c'è (se nel
+  // frattempo non è stata già cambiata a mano).
+  const startValue = state.value, startUnit = state.unit;
+  loadGiftDefaultDuration().then(() => {
+    if(state.value === startValue && state.unit === startUnit && document.body.contains(card)){
+      state.value = giftDefaultValue;
+      state.unit = giftDefaultUnit;
+      const t = card.querySelector('[data-gs="durationText"]');
+      if(t) t.textContent = formatDurationDisplay(state.value, state.unit);
+    }
+  });
+  document.getElementById("giftBackBtn").onclick = () => renderAdminCoinScan(coin.id);
+  const okBtn = document.getElementById("giftOkBtn");
+  okBtn.onclick = async () => {
+    okBtn.disabled = true;
+    okBtn.textContent = "Attivazione…";
+    try{
+      await activateGiftCoin(coin, state.people, state.value, state.unit);
+      showToast(`Regalo attivato · ${peopleLabel(state.people)}`);
+      renderAdminCoinScan(coin.id, { type: "gift" });
+    }catch(e){
+      okBtn.disabled = false;
+      okBtn.textContent = "OK, attiva regalo";
+      showToast("Errore durante l'attivazione del regalo. Riprova.", true);
+    }
+  };
 }
 
 // Apre il pannello ripristinando prima, se possibile, la sessione salvata.
