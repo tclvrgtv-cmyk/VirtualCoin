@@ -622,6 +622,7 @@
   .ios-menu-item:active{background:rgba(255,255,255,0.10);}
   .ios-menu-item + .ios-menu-item{border-top:1px solid rgba(255,255,255,0.09);}
   .ios-menu-item-icon{display:inline-flex; color:var(--text-secondary); flex-shrink:0;}
+  .ios-menu-item-sub{font-size:12px; font-weight:500; color:var(--text-secondary);}
   .ios-menu-item-icon svg{width:19px; height:19px;}
   @keyframes ledBreath{
     0%,100%{opacity:1;}
@@ -939,9 +940,11 @@
     background:rgba(242,201,126,0.22); color:#f2c97e;
   }
   .gift-people-banner-icon svg{width:20px; height:20px;}
-  .gift-people-banner-text{font-size:16px; color:var(--text-secondary);}
+  .gift-people-banner-text{font-size:16px; color:var(--text-secondary); text-align:left; line-height:1.25;}
+  .gift-people-banner-main{white-space:nowrap;}
   .gift-people-banner-text strong{color:#f6d79b; font-weight:700;}
   .gift-people-banner-num{font-size:22px; font-variant-numeric:tabular-nums;}
+  .gift-people-banner-price{display:block; font-size:13.5px; font-weight:600; color:var(--text-secondary); margin-top:1px;}
 
   /* Prezzo sotto il contapersone */
   .gift-price-line{font-size:15px; color:var(--text-secondary); margin:-8px 0 14px; text-align:center;}
@@ -987,6 +990,26 @@
   .pack-code-empty{opacity:.45; border-style:dashed;}
   .coin-row-pack .pack-codes{justify-content:flex-start; margin:8px 0 10px;}
   .pack-row-title{font-size:17px; font-weight:700; color:var(--text);}
+
+  /* "Area staff" in fondo alla pagina della moneta */
+  .staff-link{
+    display:block; margin:18px auto 4px; padding:8px 14px;
+    background:none; border:none; font-family:inherit; font-size:12.5px; font-weight:500;
+    color:rgba(255,255,255,0.38); letter-spacing:.3px; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .staff-link:active{color:rgba(255,255,255,0.7);}
+  .staff-link.hidden{display:none;}
+  /* Barra "nuova versione" */
+  .update-bar{
+    position:fixed; left:12px; right:12px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:450;
+    display:flex; align-items:center; gap:12px; justify-content:space-between;
+    background:rgba(50,45,77,0.97); border:1px solid rgba(255,255,255,0.22); border-radius:18px;
+    padding:10px 10px 10px 16px; font-size:14.5px; font-weight:600; color:var(--text);
+    box-shadow:0 12px 32px rgba(0,0,0,0.4); max-width:520px; margin:0 auto;
+    animation:modalBoxPopIn .3s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .update-bar .btn{width:auto; margin:0; flex-shrink:0;}
+  .home-tip{text-align:left; line-height:1.45;}
 
   /* Avviso a scomparsa */
   .vc-toast{
@@ -3350,8 +3373,7 @@ const COIN_IMG = window.matchMedia("(min-width: 820px)").matches
 // Catena di ripiego se un file manca o il browser non legge la WebP:
 // WebP scelta -> images/coin.png -> cerchio dorato SVG generato al volo.
 const COIN_PNG_IMG = "images/coin.png";
-// Moneta REGALO: stesso disegno della moneta normale ma tutta oro (le bande
-// scure sono state ricolorate). File nella cartella images/:
+// Gettoni PACK: moneta tutta oro con il solo logo centrale. File nella cartella images/:
 //   - images/coin-regalo.webp         -> telefoni/tablet
 //   - images/coin-regalo-desktop.webp -> schermi larghi (PC)
 // stessa proporzione della moneta normale. Se un file manca, si vede in
@@ -3359,8 +3381,10 @@ const COIN_PNG_IMG = "images/coin.png";
 const GIFT_COIN_IMG = window.matchMedia("(min-width: 820px)").matches
   ? "images/coin-regalo-desktop.webp"
   : "images/coin-regalo.webp";
+// Moneta d'oro con il solo logo = gettoni PACK. Monete normali e monete
+// regalo (gettoni grandi) usano l'icona normale.
 function coinImgFor(coin){
-  return (coin && coin.is_gift) ? GIFT_COIN_IMG : COIN_IMG;
+  return isPackCoin(coin) ? GIFT_COIN_IMG : COIN_IMG;
 }
 function coinImgFallback(img){
   if(img.src.indexOf("coin-regalo") !== -1){
@@ -4226,6 +4250,114 @@ async function resetCoinFields(coin){
   return sbUpdateCoin(coin.id, fields);
 }
 
+/* ============================================================
+   AGGIORNAMENTI, ACCESSO STAFF DA SAFARI
+   ============================================================ */
+// Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
+// online e, se è vecchia, propone di aggiornarsi.
+const APP_VERSION = "2026-11-26.3";
+const APP_VERSION_LABEL = "26/11/2026 · 3";
+
+function forceAppReload(){
+  const u = new URL(window.location.href);
+  u.searchParams.set("_r", Date.now().toString(36));
+  window.location.replace(u.toString());
+}
+let lastUpdateCheck = 0;
+async function checkForUpdate(){
+  if(Date.now() - lastUpdateCheck < 60000) return;
+  lastUpdateCheck = Date.now();
+  try{
+    const res = await fetch(`${window.location.pathname}?__v=${Date.now()}`, { cache: "no-store" });
+    if(!res.ok) return;
+    const html = await res.text();
+    const m = html.match(/const APP_VERSION = "([^"]+)"/);
+    if(!m || m[1] === APP_VERSION) return;
+    if(document.getElementById("updateBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "updateBar";
+    bar.className = "update-bar";
+    bar.innerHTML = `<span>È disponibile una nuova versione dell'app</span><button type="button" class="btn btn-primary btn-small">Aggiorna</button>`;
+    bar.querySelector("button").onclick = forceAppReload;
+    document.body.appendChild(bar);
+  }catch(e){ /* offline: riproverà */ }
+}
+
+// Piccolo "Area staff" in fondo alla pagina della moneta: serve quando il
+// telefono admin apre la moneta in un browser dove non ha ancora fatto il
+// login (es. Safari, se il login era stato fatto dall'icona sulla Home).
+// Il link sta in fondo al contenuto della pagina: ogni volta che la pagina
+// cliente si ridisegna, viene rimesso in coda.
+let staffLinkCoin = null;
+let staffLinkObserver = null;
+function placeStaffLink(){
+  const appEl = document.getElementById("app");
+  if(!staffLinkCoin || !appEl) return;
+  // durante l'animazione della moneta il link non si mostra
+  if(appEl.querySelector(".coin-reveal")){
+    const old = document.getElementById("staffLink");
+    if(old) old.remove();
+    return;
+  }
+  let el = document.getElementById("staffLink");
+  if(!el){
+    el = document.createElement("button");
+    el.type = "button";
+    el.id = "staffLink";
+    el.className = "staff-link";
+    el.textContent = "Area staff";
+  }
+  if(el.parentNode !== appEl || appEl.lastElementChild !== el) appEl.appendChild(el);
+  wireStaffLink(el, staffLinkCoin);
+}
+function showStaffLink(coinId){
+  staffLinkCoin = coinId;
+  if(!staffLinkObserver){
+    staffLinkObserver = new MutationObserver(() => placeStaffLink());
+    staffLinkObserver.observe(document.getElementById("app"), { childList: true });
+  }
+  placeStaffLink();
+}
+function wireStaffLink(el, coinId){
+  el.onclick = () => {
+    hideStaffLink();
+    applyGiftTheme(false);
+    try{ sessionStorage.removeItem("vc_active_coin"); }catch(e){}
+    renderAdminLogin(() => renderAdminCoinScan(coinId, { justLoggedIn: true, skipPack: false }),
+      "Entra una volta da qui: da ora in poi, quando passi una moneta con questo telefono, si aprirà la gestione.");
+  };
+}
+function hideStaffLink(){
+  staffLinkCoin = null;
+  const el = document.getElementById("staffLink");
+  if(el) el.remove();
+}
+
+// Se il pannello è aperto dall'icona sulla Home (app separata da Safari)
+// spiego una volta come farsi riconoscere anche da Safari.
+function isStandaloneApp(){
+  try{ return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }catch(e){ return false; }
+}
+function standaloneTipHtml(){
+  let hidden = false;
+  try{ hidden = localStorage.getItem("vc_hide_home_tip") === "1"; }catch(e){}
+  if(!isStandaloneApp() || hidden) return "";
+  return `
+    <div class="notice home-tip" id="homeTip">
+      <strong>Usi l'icona sulla Home.</strong> Quando passi una moneta si apre Safari, che ha un accesso separato:
+      la prima volta tocca <strong>Area staff</strong> in fondo alla pagina della moneta ed entra. Da lì in poi ti riconosce sempre.
+      <button type="button" class="btn btn-secondary btn-small" id="homeTipOk" style="margin-top:10px">Ho capito</button>
+    </div>`;
+}
+function wireStandaloneTip(){
+  const b = document.getElementById("homeTipOk");
+  if(b) b.onclick = () => {
+    try{ localStorage.setItem("vc_hide_home_tip", "1"); }catch(e){}
+    const t = document.getElementById("homeTip");
+    if(t) t.remove();
+  };
+}
+
 function goHome(){ window.location.search = ""; }
 function goAdmin(){ window.location.search = "?admin=1"; }
 
@@ -4445,7 +4577,8 @@ const icons = {
   reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 4v5h5"/></svg>`,
   gift: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>`,
   users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-  coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>`
+  coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`
 };
 
 const CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // esclude 0/O/1/I per evitare ambiguità
@@ -4661,6 +4794,16 @@ async function renderCoinView(coinId){
         return;
       }
     }
+  }else if(!coin.first_scan_at && isGiftCoin(coin)){
+    // Moneta regalo creata ma non ancora attivata dallo staff: il cliente
+    // non la deve attivare da solo.
+    applyGiftTheme(true);
+    app.innerHTML = `<div class="card coin-status card-enter">
+      <div class="icon-circle" style="background:rgba(242,201,126,0.16);color:#f2c97e">${icons.gift}</div>
+      <p class="status-title">Regalo non ancora attivo</p>
+      <p class="status-sub">Questa VirtualCoin regalo deve ancora essere attivata. Chiedi allo staff di VirtualGate.</p>
+    </div>`;
+    return;
   }else if(!coin.first_scan_at){
     try{
       const nowIso = new Date().toISOString();
@@ -4779,9 +4922,10 @@ function renderActiveCard(coin, expiry, animated){
     ${gift ? `
     <div class="gift-people-banner">
       <span class="gift-people-banner-icon">${icons.users}</span>
-      <span class="gift-people-banner-text">${isPackCoin(coin)
+      <span class="gift-people-banner-text"><span class="gift-people-banner-main">${isPackCoin(coin)
         ? `Pack regalo da <strong><span class="gift-people-banner-num">${packSize(coin)}</span> ${packSize(coin) === 1 ? "persona" : "persone"}</strong>`
         : `Valida per <strong><span class="gift-people-banner-num">${people}</span> ${people === 1 ? "persona" : "persone"}</strong>`}</span>
+        <span class="gift-people-banner-price">Valore ${formatEuro(giftPrice(coin))}</span></span>
     </div>` : ""}
     <div class="date-block">
       <div class="date-row"><span>Attivata il</span><strong>${fmtDateTime(coin.first_scan_at)}</strong></div>
@@ -4840,6 +4984,7 @@ let adminFocusCoinId = null;
 function renderAdmin(){
   const gift = adminMode === "gift";
   applyGiftTheme(gift);
+  hideStaffLink();
   if(!isLoggedIn()){
     renderAdminLogin(renderAdmin);
     return;
@@ -4858,9 +5003,17 @@ function renderAdmin(){
               <span id="menuViewLabel">Vista a elenco</span>
               <span class="ios-menu-item-icon" id="menuViewIcon">${icons.listView}</span>
             </button>
+            <button type="button" class="ios-menu-item" id="menuCreateCoin" role="menuitem">
+              <span>${gift ? "Genera moneta regalo" : "Genera nuova VirtualCoin"}</span>
+              <span class="ios-menu-item-icon">${gift ? icons.gift : icons.plus}</span>
+            </button>
             <button type="button" class="ios-menu-item" id="menuStats" role="menuitem">
               <span>Statistiche</span>
               <span class="ios-menu-item-icon">${icons.chart}</span>
+            </button>
+            <button type="button" class="ios-menu-item" id="menuUpdate" role="menuitem">
+              <span>Aggiorna app<br><small class="ios-menu-item-sub">Versione ${APP_VERSION_LABEL}</small></span>
+              <span class="ios-menu-item-icon">${icons.refresh}</span>
             </button>
           </div>
         </div>
@@ -4878,6 +5031,7 @@ function renderAdmin(){
         <span class="duration-row-edit-icon">${icons.pencil}</span>
       </button>
     </div>
+    ${standaloneTipHtml()}
     ${gift ? `
     <div class="duration-row">
       <button type="button" class="duration-row-text" id="changePriceBtn">
@@ -4885,16 +5039,12 @@ function renderAdmin(){
         <span class="duration-row-edit-icon">${icons.pencil}</span>
       </button>
     </div>
-    <p class="notice">Passa un gettone nuovo dal telefono admin e scegli <strong>Moneta regalo</strong> (gettone grande) o <strong>Pack regalo</strong> (gettoni piccoli: dopo il primo, gli altri si aggiungono da soli).</p>
-    ` : `
-    <div class="top-actions">
-      <button class="btn btn-primary" id="createCoinBtn">Genera nuova VirtualCoin</button>
-    </div>`}
+    ` : ""}
     <div class="segmented" id="coinFilterSegmented">
       <div class="segmented-thumb"></div>
       <button data-filter="all" class="active">Tutte</button>
       <button data-filter="active">Attive</button>
-      ${gift ? "" : `<button data-filter="never">Mai usate</button>`}
+      <button data-filter="never">Mai usate</button>
       <button data-filter="expired">Scadute</button>
     </div>
     <div id="coinList"></div>
@@ -4903,8 +5053,9 @@ function renderAdmin(){
 
   document.getElementById("logoutBtn").onclick = logout;
   checkServerStatus();
-  const createBtn = document.getElementById("createCoinBtn");
-  if(createBtn) createBtn.onclick = handleCreateCoin;
+  document.getElementById("menuCreateCoin").onclick = () => { closeAdminMenu(); handleCreateCoin({ gift }); };
+  document.getElementById("menuUpdate").onclick = () => { closeAdminMenu(); forceAppReload(); };
+  wireStandaloneTip();
   const priceBtn = document.getElementById("changePriceBtn");
   if(priceBtn) priceBtn.onclick = openPricePicker;
   wirePackBanner(renderAdmin);
@@ -5941,6 +6092,9 @@ function fmtDate(iso){
 }
 
 function derivedDurationLabel(coin){
+  if(!coin.first_scan_at && isGiftCoin(coin)){
+    return `${formatDurationDisplay(giftDefaultValue, giftDefaultUnit)} (si sceglie all'attivazione)`;
+  }
   if(!coin.first_scan_at){
     return `${formatDurationDisplay(currentDefaultValue, currentDefaultUnit)} (non ancora attivata)`;
   }
@@ -6086,7 +6240,8 @@ function coinRowHtml(id, coin){
           <button type="button" class="icon-btn icon-btn-xs btn-view-link" aria-label="Vedi link">${icons.link}</button>
         </div>
         ${coin.label ? `<div class="coin-row-label">${coin.label}</div>` : ""}
-        ${isGiftCoin(coin) ? `<div class="coin-row-chips"><button type="button" class="gift-chip gift-chip-btn btn-gift-people" aria-label="Cambia persone">${icons.users}${peopleLabel(giftPeople(coin))}</button><span class="gift-chip">${formatEuro(giftPrice(coin))}</span></div>` : ""}
+        ${isGiftCoin(coin) && !coin.first_scan_at ? `<div class="coin-row-chips"><span class="gift-chip">${icons.gift}Regalo da attivare</span></div>` : ""}
+        ${isGiftCoin(coin) && coin.first_scan_at ? `<div class="coin-row-chips"><button type="button" class="gift-chip gift-chip-btn btn-gift-people" aria-label="Cambia persone">${icons.users}${peopleLabel(giftPeople(coin))}</button><span class="gift-chip">${formatEuro(giftPrice(coin))}</span></div>` : ""}
       </div>
       <div class="coin-row-top-right">
         ${statusBadge(coin)}
@@ -6116,11 +6271,14 @@ function coinRowHtml(id, coin){
   </div>`;
 }
 
-async function handleCreateCoin(){
-  const btn = document.getElementById("createCoinBtn");
-  btn.textContent = "Generazione in corso…";
-  btn.disabled = true;
-
+// Genera una moneta nuova (mai usata) e mostra il link da scrivere sul tag
+// NFC. Con { gift: true } nasce già come moneta regalo: quando la passi dal
+// telefono admin si apre subito la scelta persone/durata, senza popup.
+let creatingCoin = false;
+async function handleCreateCoin(opts = {}){
+  if(creatingCoin) return;
+  creatingCoin = true;
+  showToast(opts.gift ? "Creo la moneta regalo…" : "Creo la VirtualCoin…");
   try{
     let code;
     let attempts = 0;
@@ -6133,14 +6291,16 @@ async function handleCreateCoin(){
 
     let sessionCode = await generateUniqueSessionCode();
 
-    await sbInsertCoin(code, { session_code: sessionCode });
-    showGeneratedLinkPopup(code);
+    const extra = { session_code: sessionCode };
+    if(opts.gift) extra.is_gift = true;
+    await sbInsertCoin(code, extra);
+    document.querySelectorAll(".vc-toast").forEach(t => t.remove());
+    showGeneratedLinkPopup(code, opts.gift);
     loadCoinList();
   }catch(e){
-    alert("Errore durante la generazione della VirtualCoin. Riprova.");
+    showToast(opts.gift ? "Errore: moneta regalo non creata (manca lo script SQL?)." : "Errore durante la generazione. Riprova.", true);
   }finally{
-    btn.textContent = "Genera nuova VirtualCoin";
-    btn.disabled = false;
+    creatingCoin = false;
   }
 }
 
@@ -6167,7 +6327,7 @@ function showCoinLinkPopup(coin){
   document.getElementById("closeExistingLinkPopup").onclick = () => closeModal(overlay);
 }
 
-function showGeneratedLinkPopup(code){
+function showGeneratedLinkPopup(code, gift){
   const url = buildCoinUrl(code);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
@@ -6176,8 +6336,8 @@ function showGeneratedLinkPopup(code){
       <div class="icon-circle" style="width:72px;height:72px;margin-bottom:14px;background:rgba(52,199,89,0.15);color:var(--green)">
         ${icons.check}
       </div>
-      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px">VirtualCoin creata</p>
-      <p style="margin-bottom:14px">Scrivi questo link sul tag NFC:</p>
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px">${gift ? "Moneta regalo creata" : "VirtualCoin creata"}</p>
+      <p style="margin-bottom:14px">Scrivi questo link sul tag NFC${gift ? ". Quando la passi dal telefono admin scegli persone e durata e la attivi." : ":"}</p>
       <p style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;background:rgba(255,255,255,0.08);padding:12px 14px;border-radius:14px;word-break:break-all;color:var(--text);text-align:left;border:1px solid var(--glass-border)">${url}</p>
       <button class="btn btn-primary" id="copyLinkBtn" style="margin-top:16px">Copia link</button>
       <button class="btn btn-secondary" id="closeLinkPopup" style="margin-top:10px">Chiudi</button>
@@ -6216,6 +6376,14 @@ function handleDeleteCoin(coin){
 
 function handleManualActivate(coin){
   const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  if(isGiftCoin(coin)){
+    openGiftSetupModal(coin, (updated) => {
+      adminFocusCoinId = updated.id;
+      renderAdmin();
+      showManualActivationPopup(updated);
+    });
+    return;
+  }
   showCoinTypeChoice(currentCode, () => handleManualActivateNormal(coin), () => {
     if(!giftColumnsReady(coin)){ showToast(GIFT_DB_MISSING_MSG, true); return; }
     openGiftSetupModal(coin, (updated) => {
@@ -6357,6 +6525,24 @@ async function renderAdminCoinScan(coinId, opts = {}){
   }
 
   touchAdminDevice().catch(() => {});
+  hideStaffLink();
+
+  // Login appena fatto da Safari dalla pagina della moneta: se nel frattempo
+  // la pagina aveva attivato la moneta come cliente SU QUESTO telefono,
+  // annullo quell'attivazione (non era un cliente, eri tu).
+  if(opts.justLoggedIn && coin && coin.device_id === getDeviceId()){
+    const recent = coin.first_scan_at && (Date.now() - new Date(coin.first_scan_at).getTime() < 30 * 60 * 1000);
+    try{
+      if(isGiftCoin(coin)){
+        coin = (await sbUpdateCoin(coin.id, { device_id: null })) || { ...coin, device_id: null };
+        showToast("Ho scollegato la moneta da questo telefono");
+      }else if(recent){
+        coin = (await sbUpdateCoin(coin.id, { first_scan_at: null, expires_at: null, duration_value: null, duration_unit: null, device_id: null }))
+          || { ...coin, first_scan_at: null, expires_at: null, duration_value: null, duration_unit: null, device_id: null };
+        showToast("Ho annullato l'attivazione fatta da questo telefono");
+      }
+    }catch(e){ /* resta com'è: si può sempre fare Reset */ }
+  }
 
   // Modalità pack attiva: il gettone passato entra da solo nel pack, senza popup.
   const session = getPackSession();
@@ -6382,7 +6568,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
         }
       };
       // Gettone già usato (o in un altro pack/regalo): chiedo prima di toccarlo.
-      if(coin && (coin.first_scan_at || coin.device_id)){
+      if(coin && (coin.first_scan_at || coin.device_id || isGiftCoin(coin))){
         applyGiftTheme(true);
         const code = coin.session_code || fakeDisplayCode(coin.id);
         app.innerHTML = `
@@ -6408,6 +6594,11 @@ async function renderAdminCoinScan(coinId, opts = {}){
   // Moneta non ancora attivata (o mai registrata): prima di tutto il popup
   // "normale o regalo?". Le monete già attive sanno già cosa sono.
   const isNew = !coin || !coin.first_scan_at;
+  // Moneta generata come "regalo": niente popup, si va dritti a persone/durata.
+  if(isNew && !opts.type && isGiftCoin(coin) && !isPackCoin(coin)){
+    renderGiftSetupCard(coin);
+    return;
+  }
   if(isNew && !opts.type){
     applyGiftTheme(false);
     const code = coin ? (coin.session_code || fakeDisplayCode(coin.id)) : fakeDisplayCode(coinId);
@@ -6666,6 +6857,13 @@ function openAdminPanel(){
 (function init(){
   setupPullToRefresh();
   const params = new URLSearchParams(window.location.search);
+  if(params.has("_r") && window.history && window.history.replaceState){
+    params.delete("_r");
+    const q = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (q ? "?" + q : ""));
+  }
+  setTimeout(checkForUpdate, 1500);
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") checkForUpdate(); });
   if(params.has("admin")){
     openAdminPanel();
   }else if(params.has("c")){
@@ -6675,6 +6873,7 @@ function openAdminPanel(){
     const startClient = () => {
       sessionStorage.setItem("vc_active_coin", coinId);
       renderCoinView(coinId);
+      showStaffLink(coinId);
     };
     if(params.has("client")){
       startClient();
@@ -6688,6 +6887,7 @@ function openAdminPanel(){
     const rememberedCoin = sessionStorage.getItem("vc_active_coin");
     if(rememberedCoin){
       renderCoinView(rememberedCoin);
+      showStaffLink(rememberedCoin);
     }else{
       openAdminPanel();
     }
