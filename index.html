@@ -999,6 +999,19 @@
   .price-rows{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 14px;}
   .price-rows .duration-row-text{justify-content:center; white-space:nowrap; width:100%;}
   .price-rows small{color:var(--text-secondary); font-size:12.5px;}
+  .pack-slot-label{font-family:inherit; letter-spacing:0; font-size:15.5px;}
+  .pack-code-big{font-size:14px; color:var(--text-secondary); margin:0 0 12px;}
+  .pack-code-big strong{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:18px; letter-spacing:1px; color:#f6d79b; margin-left:4px;}
+  .pack-dot{
+    width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; color:var(--text-secondary);
+    background:rgba(255,255,255,0.05); border:1px dashed rgba(255,255,255,0.22);
+  }
+  .pack-dot-on{background:rgba(52,199,89,0.18); border:1px solid rgba(52,199,89,0.4); color:#7be495;}
+  .pack-dot-current{box-shadow:0 0 0 3px rgba(242,201,126,0.45);}
+  .free-pack-count{font-size:13.5px; color:var(--text-secondary); margin:-6px 0 12px 4px;}
+  .free-pack-count:empty{display:none;}
+  .pack-row-title .coin-row-id{font-size:14px; margin-left:6px; color:#f6d79b;}
   .free-token-img{display:block; width:110px; height:auto; margin:0 auto 12px; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.35));}
   .gift-chip-soft{background:rgba(255,255,255,0.06); color:var(--text-secondary); border-color:var(--glass-border); font-weight:600;}
 
@@ -3960,8 +3973,8 @@ function wireGiftSetup(root, state){
 
 // Popup con persone + durata, usato da "Attiva senza NFC" nel pannello.
 function openGiftSetupModal(coin, onActivated){
-  const state = { people: 2, value: giftDefaultValue, unit: giftDefaultUnit };
-  const code = coin.session_code || fakeDisplayCode(coin.id);
+  const state = { people: 1, value: giftDefaultValue, unit: giftDefaultUnit };
+  const code = coinCode(coin);
   applyGiftTheme(true);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
@@ -4086,6 +4099,12 @@ const PACK_IDLE_MS = 45 * 60 * 1000;  // un pack "in corso" fermo da 45 minuti s
 
 function noteColumns(coin){
   if(coin && typeof coin === "object") dbHasPackColumns = Object.prototype.hasOwnProperty.call(coin, "pack_id");
+}
+// Codice mostrato di una moneta. I gettoni di un pack mostrano tutti lo
+// stesso codice: quello del primo gettone passato (pack_code).
+function coinCode(coin){
+  if(!coin) return "";
+  return coin.pack_code || coin.session_code || fakeDisplayCode(coin.id);
 }
 function isPackCoin(coin){ return !!(coin && coin.pack_id); }                                   // gettone dentro un pack
 function isPackToken(coin){ return !!(coin && (coin.pack_id || coin.coin_kind === "pack")); }   // gettone pack, anche libero
@@ -4235,15 +4254,17 @@ async function sbCreatePack(size, value, unit, kind = "pack"){
 }
 
 // Scrive un gettone dentro il pack: stessa attivazione e stessa scadenza del pack.
-async function writeCoinIntoPack(coin, pack, slot){
+async function writeCoinIntoPack(coin, pack, slot, packCode){
   if(coin._unregistered){
     const sessionCode = await generateUniqueSessionCode();
     await sbInsertCoin(coin.id, { session_code: sessionCode });
+    coin = { ...coin, session_code: sessionCode, _unregistered: false };
   }
   const base = {
     first_scan_at: pack.started_at, device_id: null,
     is_gift: true, coin_kind: "pack", gift_people: pack.size,
-    pack_id: pack.id, pack_size: pack.size, pack_slot: slot, gift_price: pack.price
+    pack_id: pack.id, pack_size: pack.size, pack_slot: slot, gift_price: pack.price,
+    pack_code: packCode || coin.session_code || fakeDisplayCode(coin.id)
   };
   const step1 = await sbUpdateCoin(coin.id, base);
   const durFields = { duration_value: pack.duration_value, duration_unit: pack.duration_unit, expires_at: pack.expires_at };
@@ -4255,8 +4276,12 @@ async function addCoinToPack(coin, pack){
   const coins = await sbSelectPackCoins(pack.id);
   if(coins.some(c => c.id === coin.id)) return { already: true, linked: coins.length };
   if(coins.length >= pack.size) return { full: true, linked: coins.length };
-  const updated = await writeCoinIntoPack(coin, pack, coins.length + 1);
-  await sbUpdatePack(pack.id, {}).catch(() => {});
+  // Codice del pack = codice del primo gettone passato: tutti gli altri lo prendono.
+  const packCode = pack.code || (coins[0] && coinCode(coins[0])) || null;
+  const updated = await writeCoinIntoPack(coin, pack, coins.length + 1, packCode);
+  const code = packCode || updated.pack_code;
+  await sbUpdatePack(pack.id, code && !pack.code ? { code } : {}).catch(() => {});
+  if(code) pack.code = code;
   return { updated, linked: coins.length + 1 };
 }
 function isGiftOrder(p){ return !!(p && p.kind === "gift"); }
@@ -4290,14 +4315,14 @@ async function reopenPack(packId){
 // firstCoin (facoltativo) = gettone appena passato, diventa il n° 1.
 function openPackSetupModal({ firstCoin, onCreated, kind = "pack" } = {}){
   const isGiftKind = kind === "gift";
-  const state = { isPack: !isGiftKind, people: isGiftKind ? 2 : 4, value: giftDefaultValue, unit: giftDefaultUnit };
+  const state = { isPack: !isGiftKind, people: isGiftKind ? 1 : 4, value: giftDefaultValue, unit: giftDefaultUnit };
   applyGiftTheme(true);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.innerHTML = `
     <div class="modal-box">
       <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 2px">${isGiftKind ? "Nuova moneta regalo" : "Nuovo pack regalo"}</p>
-      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 14px">${isGiftKind ? "Dopo passi la moneta grande da regalare: si attiva subito" : firstCoin ? `Il gettone ${firstCoin.session_code || fakeDisplayCode(firstCoin.id)} sarà il n° 1` : "Dopo passerai i gettoni uno alla volta"}</p>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 14px">${isGiftKind ? "Dopo passi la moneta grande da regalare: si attiva subito" : firstCoin ? `Il gettone ${coinCode(firstCoin)} sarà il n° 1` : "Dopo passerai i gettoni uno alla volta"}</p>
       ${giftSetupHtml(state)}
       <button class="btn btn-primary" id="packCreateBtn">${isGiftKind ? "Crea regalo" : "Crea pack"}</button>
       <button class="btn btn-secondary" id="packCreateCancel" style="margin-top:10px">Annulla</button>
@@ -4369,7 +4394,7 @@ async function renderPackCollect(packId, opts = {}){
         slots.push(`
           <div class="pack-slot pack-slot-filled ${c.id === highlightId ? "pack-slot-new" : ""}">
             <span class="pack-slot-num">${i + 1}</span>
-            <span class="pack-slot-code">${c.session_code || fakeDisplayCode(c.id)}</span>
+            <span class="pack-slot-code ${giftOrder ? "" : "pack-slot-label"}">${giftOrder ? coinCode(c) : `Gettone ${i + 1}`}</span>
             <span class="pack-slot-check">${icons.check}</span>
           </div>`);
       }else{
@@ -4392,6 +4417,7 @@ async function renderPackCollect(packId, opts = {}){
         ${giftOrder ? "" : `
         <div class="pack-progress"><div class="pack-progress-bar" style="width:${Math.round(n / size * 100)}%"></div></div>
         <p class="note-text" style="margin:8px 0 12px"><strong>${n} di ${size}</strong> gettoni collegati</p>`}
+        ${!giftOrder && coins[0] ? `<p class="pack-code-big">Codice pack <strong>${coinCode(coins[0])}</strong></p>` : ""}
         <div class="pack-slots">${slots.join("")}</div>
         ${full ? "" : `<p class="note-text" style="margin:0 0 18px">${giftOrder
           ? "Avvicina al telefono la moneta grande da regalare: si attiva subito. Se si apre Safari va bene lo stesso, questa schermata si aggiorna da sola."
@@ -4532,6 +4558,7 @@ async function resetCoinFields(coin){
   if(giftColumnsReady(coin)){ fields.is_gift = kind === "gift" || kind === "pack"; fields.gift_people = null; }
   if(Object.prototype.hasOwnProperty.call(coin, "pack_id")){ fields.pack_id = null; fields.pack_size = null; fields.gift_price = null; }
   if(Object.prototype.hasOwnProperty.call(coin, "pack_slot")) fields.pack_slot = null;
+  if(Object.prototype.hasOwnProperty.call(coin, "pack_code")) fields.pack_code = null;
   return sbUpdateCoin(coin.id, fields);
 }
 
@@ -4540,8 +4567,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-11-27.2";
-const APP_VERSION_LABEL = "27/11/2026 · 2";
+const APP_VERSION = "2026-11-27.3";
+const APP_VERSION_LABEL = "27/11/2026 · 3";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
@@ -5186,7 +5213,7 @@ function drawCoinStatus(coin, isFirstActivation){
       <div class="icon-circle" style="background:rgba(255,59,48,0.15);color:var(--red)">${icons.x}</div>
       <p class="status-title">Scaduta</p>
       <p class="status-sub">La validità di questa VirtualCoin${isPackCoin(coin) ? ` (pack regalo da ${peopleLabel(packSize(coin))})` : isGiftCoin(coin) ? ` regalo (${peopleLabel(giftPeople(coin))})` : ""} è terminata.</p>
-      <div class="coin-id">${coin.session_code || fakeDisplayCode(coin.id)}</div>
+      <div class="coin-id">${coinCode(coin)}</div>
     </div>`;
     return;
   }
@@ -5231,7 +5258,7 @@ function renderActiveCard(coin, expiry, animated){
       <div class="date-row"><span>Scade il</span><strong>${fmtDateTime(expiry.toISOString())}</strong></div>
     </div>
     <p class="note-text">Dopo la data di scadenza la VirtualCoin <strong>non sarà più utilizzabile.</strong></p>
-    <div class="coin-id">${coin.session_code || fakeDisplayCode(coin.id)}</div>
+    <div class="coin-id">${coinCode(coin)}</div>
 
     <div class="section-divider"></div>
 
@@ -5341,6 +5368,7 @@ function renderAdmin(){
       <button class="btn btn-primary btn-with-icon gift-action-pack" id="newPackBtn">${icons.users}Crea pack</button>
       <button class="btn btn-primary btn-with-icon gift-action-gift" id="newGiftBtn">${icons.gift}Crea regalo</button>
     </div>
+    <p class="free-pack-count" id="freePackCount"></p>
     <div class="price-rows">
       <button type="button" class="duration-row-text" id="changeGiftPriceBtn">
         Regalo&nbsp;<strong id="currentGiftPriceDisplay">${formatEuro(giftPricePerPerson)}</strong>
@@ -6268,7 +6296,13 @@ function renderFilteredCoinList(){
 
   const gift = adminMode === "gift";
   // Ogni pannello vede solo le sue monete: regalo da una parte, normali dall'altra.
-  const modeCoins = allCoinsCache.filter(c => gift ? isGiftCoin(c) : !isGiftCoin(c));
+  // I gettoni pack ancora liberi non si elencano: si usano con "Crea pack".
+  const modeCoins = allCoinsCache.filter(c => gift ? (isGiftCoin(c) && !isFreePackToken(c)) : !isGiftCoin(c));
+  const freePackCount = document.getElementById("freePackCount");
+  if(freePackCount){
+    const n = allCoinsCache.filter(isFreePackToken).length;
+    freePackCount.textContent = n ? `${n} ${n === 1 ? "gettone pack pronto" : "gettoni pack pronti"}` : "";
+  }
 
   if(gift && allCoinsCache.length && !giftColumnsReady(allCoinsCache[0])){
     listEl.innerHTML = `<div class="error-text coin-list-empty">${GIFT_DB_MISSING_MSG}</div>`;
@@ -6476,13 +6510,13 @@ function packRowHtml(packCoins){
   const badge = expired
     ? `<span class="badge badge-red">Scaduto</span>`
     : `<span class="badge badge-green">Attivo</span>`;
-  const codes = packCoins.map(pc => `<span class="pack-code">${pc.session_code || fakeDisplayCode(pc.id)}</span>`).join("")
-    + Array(Math.max(0, size - packCoins.length)).fill(`<span class="pack-code pack-code-empty">······</span>`).join("");
+  const codes = packCoins.map((pc, i) => `<span class="pack-dot pack-dot-on" title="Gettone ${i + 1}">${i + 1}</span>`).join("")
+    + Array(Math.max(0, size - packCoins.length)).fill(0).map((_, i) => `<span class="pack-dot">${packCoins.length + i + 1}</span>`).join("");
   return `
   <div class="coin-row coin-row-pack" id="row-${cssId(c.pack_id)}">
     <div class="coin-row-top">
       <div>
-        <div class="pack-row-title">Pack da ${size}</div>
+        <div class="pack-row-title">Pack da ${size} <span class="coin-row-id">${coinCode(c)}</span></div>
         <div class="coin-row-chips">
           <span class="gift-chip">${icons.users}${packCoins.length}/${size} gettoni</span>
           ${priceChipsHtml(c)}
@@ -6557,7 +6591,7 @@ function coinRowHtml(id, coin){
     <div class="coin-row-top">
       <div>
         <div class="coin-row-id-row">
-          <span class="coin-row-id">${coin.session_code || fakeDisplayCode(id)}</span>
+          <span class="coin-row-id">${coinCode(coin)}</span>
           <button type="button" class="icon-btn icon-btn-xs btn-view-link" aria-label="Vedi link">${icons.link}</button>
         </div>
         ${coin.label ? `<div class="coin-row-label">${coin.label}</div>` : ""}
@@ -6628,7 +6662,7 @@ async function handleCreateCoin(opts = {}){
 
 function showCoinLinkPopup(coin){
   const realUrl = buildCoinUrl(coin.id);
-  const displayCode = coin.session_code || fakeDisplayCode(coin.id);
+  const displayCode = coinCode(coin);
   const fakeUrl = buildCoinUrl(displayCode);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
@@ -6675,7 +6709,7 @@ function showGeneratedLinkPopup(code, kind){
 }
 
 function handleReset(coin, onDone){
-  const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  const currentCode = coinCode(coin);
   const doReset = async () => {
     // Il reset la riporta anche a moneta normale e la toglie da un eventuale pack.
     await resetCoinFields(coin);
@@ -6690,7 +6724,7 @@ function handleReset(coin, onDone){
 }
 
 function handleDeleteCoin(coin){
-  const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  const currentCode = coinCode(coin);
   confirmAction(`Eliminare "${currentCode}"? L'azione è definitiva e non recuperabile.`, async () => {
     await sbDeleteCoin(coin.id);
     loadCoinList();
@@ -6698,7 +6732,7 @@ function handleDeleteCoin(coin){
 }
 
 function handleManualActivate(coin){
-  const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  const currentCode = coinCode(coin);
   if(isFreePackToken(coin)){
     openPackSetupModal({ firstCoin: coin, onCreated: (pack) => renderPackCollect(pack.id, { highlightId: coin.id }) });
     return;
@@ -6723,7 +6757,7 @@ function handleManualActivate(coin){
 }
 
 function handleManualActivateNormal(coin){
-  const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  const currentCode = coinCode(coin);
   confirmAction(`Attivare "${currentCode}" senza NFC? Utile se il telefono del cliente non legge gli NFC. La moneta sarà subito attiva; il primo telefono che apre il link ne diventerà il proprietario.`, async () => {
     const updated = await sbUpdateCoin(coin.id, { first_scan_at: new Date().toISOString() });
     loadCoinList();
@@ -6736,7 +6770,7 @@ function handleManualActivateNormal(coin){
 // copiabile in alternativa. Il codice mostrato è quello estetico/fake, il
 // link e il QR incorporano invece l'ID reale della coin.
 function showManualActivationPopup(coin){
-  const displayCode = coin.session_code || fakeDisplayCode(coin.id);
+  const displayCode = coinCode(coin);
   const url = buildCoinUrl(coin.id);
   const qrSvg = generateQrSvg(url);
 
@@ -6764,7 +6798,7 @@ function showManualActivationPopup(coin){
 }
 
 function handleUnlockDevice(coin, onDone){
-  const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  const currentCode = coinCode(coin);
   confirmAction(`Cambiare dispositivo per "${currentCode}"? Il prossimo telefono che apre il link ne diventerà il proprietario.`, async () => {
     await sbUpdateCoin(coin.id, { device_id: null });
     loadCoinList();
@@ -6894,7 +6928,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
     const freeForGift = !coin || (!coin.first_scan_at && !coin.device_id && !isPackToken(coin));
     if(freeForGift){ doGift(); return; }
     applyGiftTheme(true);
-    const code = coin.session_code || fakeDisplayCode(coin.id);
+    const code = coinCode(coin);
     app.innerHTML = `
       <div class="card coin-status card-enter">
         <p class="status-sub" style="margin:0 0 6px">Moneta regalo in attesa</p>
@@ -6936,7 +6970,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
     if(free){ doAdd(); return; }
     // Gettone già usato, moneta regalo o gettone di un altro pack: chiedo prima.
     applyGiftTheme(true);
-    const code = coin.session_code || fakeDisplayCode(coin.id);
+    const code = coinCode(coin);
     app.innerHTML = `
       <div class="card coin-status card-enter">
         <p class="status-sub" style="margin:0 0 6px">Pack in preparazione</p>
@@ -6968,7 +7002,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
   }
   if(isNew && !opts.type){
     applyGiftTheme(false);
-    const code = coin ? (coin.session_code || fakeDisplayCode(coin.id)) : fakeDisplayCode(coinId);
+    const code = coin ? (coinCode(coin)) : fakeDisplayCode(coinId);
     app.innerHTML = `
       <div class="card coin-status card-enter">
         <p class="status-sub" style="margin:0 0 6px">Modalità admin · moneta nuova</p>
@@ -7032,7 +7066,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
 
   const gift = isGiftCoin(coin);
   const expiry = effectiveExpiry(coin);
-  const code = coin.session_code || fakeDisplayCode(coin.id);
+  const code = coinCode(coin);
   const canReset = !!(coin.first_scan_at || coin.device_id);
   app.innerHTML = `
     <div class="card coin-status card-enter">
@@ -7067,7 +7101,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
 // Gettone pack libero passato dal telefono admin (nessun pack in preparazione).
 function renderFreePackTokenCard(coin){
   applyGiftTheme(true);
-  const code = coin.session_code || fakeDisplayCode(coin.id);
+  const code = coinCode(coin);
   app.innerHTML = `
     <div class="card coin-status card-enter">
       <img class="free-token-img" src="${coinImgFor(coin)}" alt="" onerror="coinImgFallback(this)">
@@ -7098,19 +7132,20 @@ async function renderPackScanCard(coin){
   const linked = packCoins.length;
   const collecting = false;
   const expiry = effectiveExpiry(current);
-  const codes = packCoins.map(c =>
-      `<span class="pack-code ${c.id === current.id ? "pack-code-current" : ""}">${c.session_code || fakeDisplayCode(c.id)}</span>`).join("")
-    + Array(Math.max(0, size - linked)).fill(`<span class="pack-code pack-code-empty">······</span>`).join("");
+  const codes = packCoins.map((c, i) =>
+      `<span class="pack-dot pack-dot-on ${c.id === current.id ? "pack-dot-current" : ""}">${i + 1}</span>`).join("")
+    + Array(Math.max(0, size - linked)).fill(0).map((_, i) => `<span class="pack-dot">${linked + i + 1}</span>`).join("");
   app.innerHTML = `
     <div class="card coin-status card-enter">
       <p class="status-sub" style="margin:0 0 6px">Modalità admin · pack regalo</p>
       <p class="status-title">Pack da ${size}</p>
+      <p class="pack-code-big" style="margin-top:-4px">Codice <strong>${coinCode(current)}</strong></p>
       <div style="margin:6px 0 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">
         ${statusBadge(current)}
         <span class="gift-chip">${icons.users}${peopleLabel(size)}</span>
         ${priceChipsHtml(current)}
       </div>
-      <p class="note-text" style="margin-bottom:6px">Gettoni collegati: <strong>${linked} di ${size}</strong> · questo è evidenziato</p>
+      <p class="note-text" style="margin-bottom:6px">Gettoni collegati: <strong>${linked} di ${size}</strong> · questo è il n° ${(packCoins.findIndex(c => c.id === current.id) + 1) || "—"}</p>
       <div class="pack-codes">${codes}</div>
       <p class="note-text" style="margin-bottom:22px">
         Creato il: ${fmtDate(current.first_scan_at)}<br>
@@ -7141,8 +7176,8 @@ async function renderPackScanCard(coin){
 // quante persone vale e per quanto tempo, poi OK.
 function renderGiftSetupCard(coin){
   applyGiftTheme(true);
-  const state = { people: 2, value: giftDefaultValue, unit: giftDefaultUnit };
-  const code = coin.session_code || fakeDisplayCode(coin.id);
+  const state = { people: 1, value: giftDefaultValue, unit: giftDefaultUnit };
+  const code = coinCode(coin);
   app.innerHTML = `
     <div class="card coin-status card-enter" id="giftSetupCard">
       <p class="status-sub" style="margin:0 0 6px">Modalità admin · nuova moneta regalo</p>
