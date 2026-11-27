@@ -991,6 +991,37 @@
   .coin-row-pack .pack-codes{justify-content:flex-start; margin:8px 0 10px;}
   .pack-row-title{font-size:17px; font-weight:700; color:var(--text);}
 
+  /* Prezzo a persona: chip più tenue */
+  .free-token-img{display:block; width:110px; height:auto; margin:0 auto 12px; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.35));}
+  .gift-chip-soft{background:rgba(255,255,255,0.06); color:var(--text-secondary); border-color:var(--glass-border); font-weight:600;}
+
+  /* Schermata "Passa i N gettoni" */
+  .pack-progress{height:8px; border-radius:100px; background:rgba(255,255,255,0.08); overflow:hidden; margin:4px 4px 0;}
+  .pack-progress-bar{height:100%; border-radius:100px; background:linear-gradient(90deg, var(--pink-soft), var(--pink)); transition:width .5s cubic-bezier(.34,1.56,.64,1);}
+  .pack-slots{display:flex; flex-direction:column; gap:8px; margin:0 0 18px; text-align:left;}
+  .pack-slot{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:16px;
+    background:rgba(255,255,255,0.04); border:1px dashed rgba(255,255,255,0.18);
+  }
+  .pack-slot-num{
+    width:32px; height:32px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:15px; background:rgba(255,255,255,0.08); color:var(--text-secondary);
+  }
+  .pack-slot-wait{flex:1; font-size:14.5px; color:var(--text-secondary);}
+  .pack-slot-next{border-color:rgba(242,201,126,0.55); background:rgba(242,201,126,0.07);}
+  .pack-slot-next .pack-slot-num{background:rgba(242,201,126,0.2); color:#f2c97e; animation:packPulse 1.6s ease-in-out infinite;}
+  .pack-slot-next .pack-slot-wait{color:#f6d79b; font-weight:600;}
+  .pack-slot-filled{border-style:solid; border-color:rgba(52,199,89,0.35); background:rgba(52,199,89,0.08);}
+  .pack-slot-filled .pack-slot-num{background:rgba(52,199,89,0.22); color:#7be495;}
+  .pack-slot-code{flex:1; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:15.5px; font-weight:700; letter-spacing:.5px; color:var(--text);}
+  .pack-slot-check{width:26px; height:26px; color:#34c759; display:flex; align-items:center; justify-content:center;}
+  .pack-slot-check svg{width:22px; height:22px;}
+  .pack-slot-new{animation:slotIn .55s cubic-bezier(.34,1.56,.64,1) both;}
+  .pack-slot-new .pack-slot-check{animation:slotCheck .6s .15s cubic-bezier(.34,1.56,.64,1) both;}
+  @keyframes slotIn{0%{transform:scale(.9); opacity:.3;}100%{transform:scale(1); opacity:1;}}
+  @keyframes slotCheck{0%{transform:scale(0) rotate(-30deg);}100%{transform:scale(1) rotate(0);}}
+
   /* "Area staff" in fondo alla pagina della moneta */
   .staff-link{
     display:block; margin:18px auto 4px; padding:8px 14px;
@@ -3384,7 +3415,7 @@ const GIFT_COIN_IMG = window.matchMedia("(min-width: 820px)").matches
 // Moneta d'oro con il solo logo = gettoni PACK. Monete normali e monete
 // regalo (gettoni grandi) usano l'icona normale.
 function coinImgFor(coin){
-  return isPackCoin(coin) ? GIFT_COIN_IMG : COIN_IMG;
+  return isPackToken(coin) ? GIFT_COIN_IMG : COIN_IMG;
 }
 function coinImgFallback(img){
   if(img.src.indexOf("coin-regalo") !== -1){
@@ -4032,20 +4063,25 @@ async function applyNormalDurationKeepingGifts(value, unit){
 /* ============================================================
    PACK REGALO (gettoni piccoli)
    Un pack = N gettoni piccoli, 1 gettone a persona, prezzo N × prezzo a
-   persona. Tutti i gettoni del pack condividono pack_id: passando uno
-   qualsiasi si vede il pack intero. La scadenza parte quando lo staff crea
-   il pack. Il telefono admin resta in "modalità pack" finché non ha
-   collegato tutti i gettoni (o finché non si preme Fine): ogni gettone
-   nuovo passato in quel periodo entra da solo nel pack, senza popup.
+   persona. Si crea dal pannello Regalo ("Nuovo pack"): si scelgono persone,
+   durata e prezzo, poi si passano i gettoni uno alla volta. Il "pack in
+   corso" è salvato su Supabase (tabella coin_packs), così la lista si
+   riempie anche se il pannello è aperto dall'icona sulla Home e il gettone
+   si apre in Safari. Tutti i gettoni del pack condividono pack_id: passando
+   uno qualsiasi si vede il pack intero. La scadenza parte alla creazione.
    ============================================================ */
 let dbHasPackColumns = true;          // aggiornato a ogni lettura dal database
 let giftPricePerPerson = 32;          // € a persona (app_settings: gift_price_per_person)
-const PACK_SESSION_KEY = "vc_pack_session";
+const PACK_TABLE = "coin_packs";
+const PACK_IDLE_MS = 45 * 60 * 1000;  // un pack "in corso" fermo da 45 minuti si chiude da solo
 
 function noteColumns(coin){
   if(coin && typeof coin === "object") dbHasPackColumns = Object.prototype.hasOwnProperty.call(coin, "pack_id");
 }
-function isPackCoin(coin){ return !!(coin && coin.pack_id); }
+function isPackCoin(coin){ return !!(coin && coin.pack_id); }                                   // gettone dentro un pack
+function isPackToken(coin){ return !!(coin && (coin.pack_id || coin.coin_kind === "pack")); }   // gettone pack, anche libero
+function isFreePackToken(coin){ return !!(coin && coin.coin_kind === "pack" && !coin.pack_id); }
+function isBigGift(coin){ return isGiftCoin(coin) && !isPackToken(coin); }                      // moneta regalo (gettone grande)
 function packSize(coin){ return Math.max(1, parseInt(coin && (coin.pack_size || coin.gift_people), 10) || 1); }
 const PACK_DB_MISSING_MSG = "Il database non ha ancora i campi dei pack: va eseguito lo script SQL aggiornato.";
 
@@ -4053,11 +4089,16 @@ function formatEuro(n){
   const v = Number(n) || 0;
   return v.toLocaleString("it-IT", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }) + " €";
 }
-// Prezzo di un regalo/pack: quello salvato quando è stato creato; se manca,
-// persone × prezzo a persona attuale.
+function giftPersons(coin){ return isPackCoin(coin) ? packSize(coin) : giftPeople(coin); }
+// Prezzo totale di un regalo/pack: quello salvato quando è stato creato; se
+// manca, persone × prezzo a persona attuale.
 function giftPrice(coin){
   if(coin && coin.gift_price != null && coin.gift_price !== "") return Number(coin.gift_price);
-  return (isPackCoin(coin) ? packSize(coin) : giftPeople(coin)) * giftPricePerPerson;
+  return giftPersons(coin) * giftPricePerPerson;
+}
+function giftUnitPrice(coin){ return giftPrice(coin) / Math.max(1, giftPersons(coin)); }
+function priceChipsHtml(coin){
+  return `<span class="gift-chip">${formatEuro(giftPrice(coin))}</span><span class="gift-chip gift-chip-soft">${formatEuro(giftUnitPrice(coin))} a persona</span>`;
 }
 
 async function loadGiftPrice(){
@@ -4108,103 +4149,284 @@ function openPricePicker(){
   };
 }
 
-// --- modalità pack sul telefono admin (sopravvive al ricaricamento della
-//     pagina, che avviene a ogni passaggio di gettone)
-function getPackSession(){
-  try{
-    const s = JSON.parse(localStorage.getItem(PACK_SESSION_KEY) || "null");
-    if(!s || !s.packId) return null;
-    // dopo 12 ore senza usarla la modalità pack si chiude da sola
-    if(Date.now() - (s.touched || 0) > 12 * 3600 * 1000){ clearPackSession(); return null; }
-    return s;
-  }catch(e){ return null; }
-}
-function setPackSession(s){
-  try{ localStorage.setItem(PACK_SESSION_KEY, JSON.stringify({ ...s, touched: Date.now() })); }catch(e){}
-}
-function clearPackSession(){
-  try{ localStorage.removeItem(PACK_SESSION_KEY); }catch(e){}
-}
-
+// ---------- pack su Supabase ----------
 function newPackId(){
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let id = "PK";
   for(let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
   return id;
 }
-
-async function sbSelectPackCoins(packId){
-  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?pack_id=eq.${encodeURIComponent(packId)}&select=*&order=id.asc`, { headers: authHeaders(), cache: "no-store" });
-  if(!res.ok) throw new Error("Errore lettura pack");
+async function packFetch(query, opts = {}){
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${PACK_TABLE}${query}`, {
+    ...opts,
+    headers: { ...authHeaders(), "Prefer": "return=representation", ...(opts.headers || {}) },
+    cache: "no-store"
+  });
+  if(!res.ok) throw new Error(PACK_DB_MISSING_MSG);
+  if(res.status === 204) return null;
   return res.json();
 }
+async function sbSelectPack(id){
+  const rows = await packFetch(`?id=eq.${encodeURIComponent(id)}&select=*`);
+  return rows[0] || null;
+}
+async function sbUpdatePack(id, fields){
+  const rows = await packFetch(`?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ ...fields, last_activity: new Date().toISOString() })
+  });
+  return rows && rows[0] || null;
+}
+async function sbSelectPackCoins(packId){
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${TABLE}?pack_id=eq.${encodeURIComponent(packId)}&select=*&order=pack_slot.asc.nullslast,id.asc`, { headers: authHeaders(), cache: "no-store" });
+  if(!res.ok) throw new Error(PACK_DB_MISSING_MSG);
+  return res.json();
+}
+// Il pack "in corso" (al massimo uno). Se è fermo da troppo tempo si chiude
+// da solo, così un pack dimenticato aperto non si prende gettoni a caso.
+async function sbGetOpenPack(){
+  const rows = await packFetch(`?status=eq.collecting&select=*&order=created_at.desc`);
+  let open = null;
+  for(const p of rows || []){
+    const idle = Date.now() - new Date(p.last_activity || p.created_at).getTime();
+    if(!open && idle < PACK_IDLE_MS){ open = p; continue; }
+    try{
+      const coins = await sbSelectPackCoins(p.id);
+      await sbUpdatePack(p.id, { status: coins.length ? "done" : "cancelled" });
+    }catch(e){}
+  }
+  return open;
+}
+async function sbCreatePack(size, value, unit){
+  // un solo pack in corso alla volta: quelli rimasti aperti si chiudono
+  try{
+    const prev = await sbGetOpenPack();
+    if(prev) await finishPack(prev.id);
+  }catch(e){ /* tabella mancante: l'errore arriva sotto */ }
+  const nowIso = new Date().toISOString();
+  const row = {
+    id: newPackId(), size,
+    unit_price: giftPricePerPerson, price: size * giftPricePerPerson,
+    duration_value: value, duration_unit: unit,
+    status: "collecting",
+    started_at: nowIso,
+    expires_at: addDuration(nowIso, value, unit).toISOString(),
+    last_activity: nowIso
+  };
+  const rows = await packFetch("", { method: "POST", body: JSON.stringify(row) });
+  return (rows && rows[0]) || row;
+}
 
-// Scrive un gettone dentro il pack: stessa attivazione, stessa scadenza.
-async function writeCoinIntoPack(coin, pack){
+// Scrive un gettone dentro il pack: stessa attivazione e stessa scadenza del pack.
+async function writeCoinIntoPack(coin, pack, slot){
   if(coin._unregistered){
     const sessionCode = await generateUniqueSessionCode();
     await sbInsertCoin(coin.id, { session_code: sessionCode });
   }
   const base = {
-    first_scan_at: pack.firstScanAt, device_id: null,
-    is_gift: true, gift_people: pack.size,
-    pack_id: pack.packId, pack_size: pack.size, gift_price: pack.price
+    first_scan_at: pack.started_at, device_id: null,
+    is_gift: true, coin_kind: "pack", gift_people: pack.size,
+    pack_id: pack.id, pack_size: pack.size, pack_slot: slot, gift_price: pack.price
   };
   const step1 = await sbUpdateCoin(coin.id, base);
-  const step2 = await sbUpdateCoin(coin.id, { duration_value: pack.value, duration_unit: pack.unit, expires_at: pack.expiresAt });
-  return step2 || step1 || { ...coin, ...base, duration_value: pack.value, duration_unit: pack.unit, expires_at: pack.expiresAt };
+  const durFields = { duration_value: pack.duration_value, duration_unit: pack.duration_unit, expires_at: pack.expires_at };
+  const step2 = await sbUpdateCoin(coin.id, durFields);
+  return step2 || step1 || { ...coin, ...base, ...durFields };
+}
+// Aggiunge il gettone al pack (se c'è ancora posto).
+async function addCoinToPack(coin, pack){
+  const coins = await sbSelectPackCoins(pack.id);
+  if(coins.some(c => c.id === coin.id)) return { already: true, linked: coins.length };
+  if(coins.length >= pack.size) return { full: true, linked: coins.length };
+  const updated = await writeCoinIntoPack(coin, pack, coins.length + 1);
+  await sbUpdatePack(pack.id, {}).catch(() => {});
+  return { updated, linked: coins.length + 1 };
+}
+async function finishPack(packId){
+  const coins = await sbSelectPackCoins(packId);
+  return sbUpdatePack(packId, { status: coins.length ? "done" : "cancelled" });
+}
+async function cancelPack(packId){
+  const coins = await sbSelectPackCoins(packId);
+  for(const c of coins) await resetCoinFields(c);
+  return sbUpdatePack(packId, { status: "cancelled" });
+}
+async function reopenPack(packId){
+  const prev = await sbGetOpenPack().catch(() => null);
+  if(prev && prev.id !== packId) await finishPack(prev.id);
+  return sbUpdatePack(packId, { status: "collecting" });
 }
 
-// Crea il pack partendo dal primo gettone passato.
-async function createPackFromCoin(coin, size, value, unit){
-  const nowIso = new Date().toISOString();
-  const pack = {
-    packId: newPackId(), size, value, unit,
-    firstScanAt: nowIso,
-    expiresAt: addDuration(nowIso, value, unit).toISOString(),
-    price: size * giftPricePerPerson,
-    count: 1
-  };
-  const updated = await writeCoinIntoPack(coin, pack);
-  if(size > 1) setPackSession(pack); else clearPackSession();
-  return updated;
-}
-
-// Aggiunge il gettone passato al pack della modalità pack attiva.
-async function addCoinToActivePack(coin, session){
-  const updated = await writeCoinIntoPack(coin, session);
-  let linked = session.count + 1;
-  try{ linked = (await sbSelectPackCoins(session.packId)).length; }catch(e){}
-  if(linked >= session.size) clearPackSession();
-  else setPackSession({ ...session, count: linked });
-  return { updated, linked };
-}
-
-// Riprende la modalità pack per un pack esistente ("Aggiungi gettoni").
-function resumePackSession(packCoins){
-  const c = packCoins[0];
-  setPackSession({
-    packId: c.pack_id, size: packSize(c),
-    value: c.duration_value, unit: c.duration_unit,
-    firstScanAt: c.first_scan_at, expiresAt: c.expires_at,
-    price: giftPrice(c), count: packCoins.length
-  });
-}
-
-// Barra "modalità pack" mostrata in cima mentre si collegano i gettoni.
-function packBannerHtml(){
-  const s = getPackSession();
-  if(!s) return "";
-  return `
-    <div class="pack-banner" id="packBanner">
-      <span class="pack-banner-icon">${icons.users}</span>
-      <span class="pack-banner-text">Modalità pack · <strong>${s.count}/${s.size}</strong> gettoni<br><small>Passa il prossimo gettone piccolo</small></span>
-      <button type="button" class="btn btn-secondary btn-small" id="packBannerEnd">Fine</button>
+// Popup "Nuovo pack": persone (1 gettone a persona), durata, prezzo.
+// firstCoin (facoltativo) = gettone appena passato, diventa il n° 1.
+function openPackSetupModal({ firstCoin, onCreated } = {}){
+  const state = { isPack: true, people: 4, value: giftDefaultValue, unit: giftDefaultUnit };
+  applyGiftTheme(true);
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 2px">Nuovo pack regalo</p>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 14px">${firstCoin ? `Il gettone ${firstCoin.session_code || fakeDisplayCode(firstCoin.id)} sarà il n° 1` : "Dopo passerai i gettoni uno alla volta"}</p>
+      ${giftSetupHtml(state)}
+      <button class="btn btn-primary" id="packCreateBtn">Crea pack</button>
+      <button class="btn btn-secondary" id="packCreateCancel" style="margin-top:10px">Annulla</button>
     </div>`;
+  document.body.appendChild(overlay);
+  const refresh = wireGiftSetup(overlay, state);
+  const startValue = state.value, startUnit = state.unit;
+  Promise.all([loadGiftDefaultDuration(), loadGiftPrice()]).then(() => {
+    if(state.value === startValue && state.unit === startUnit){ state.value = giftDefaultValue; state.unit = giftDefaultUnit; }
+    if(document.body.contains(overlay)) refresh();
+  });
+  document.getElementById("packCreateCancel").onclick = () => { closeModal(overlay); applyGiftTheme(adminMode === "gift"); };
+  const btn = document.getElementById("packCreateBtn");
+  btn.onclick = async () => {
+    btn.disabled = true;
+    btn.textContent = "Creazione…";
+    try{
+      const pack = await sbCreatePack(state.people, state.value, state.unit);
+      if(firstCoin) await addCoinToPack(firstCoin, pack);
+      closeModal(overlay);
+      if(onCreated) onCreated(pack);
+    }catch(e){
+      btn.disabled = false;
+      btn.textContent = "Crea pack";
+      showToast(e && e.message === PACK_DB_MISSING_MSG ? PACK_DB_MISSING_MSG : "Errore durante la creazione del pack. Riprova.", true);
+    }
+  };
 }
-function wirePackBanner(onEnd){
-  const b = document.getElementById("packBannerEnd");
-  if(b) b.onclick = () => { clearPackSession(); showToast("Modalità pack chiusa"); if(onEnd) onEnd(); };
+
+// ---------- schermata "Passa i N gettoni" ----------
+let packPollTimer = null;
+let packPollNow = null;
+function stopPackPoll(){ if(packPollTimer){ clearInterval(packPollTimer); packPollTimer = null; } packPollNow = null; }
+
+async function renderPackCollect(packId, opts = {}){
+  stopPackPoll();
+  applyGiftTheme(true);
+  hideStaffLink();
+  let pack, coins;
+  try{
+    [pack, coins] = await Promise.all([sbSelectPack(packId), sbSelectPackCoins(packId)]);
+  }catch(e){
+    app.innerHTML = `<div class="card coin-status card-enter"><p class="status-title">Errore</p><p class="status-sub">${PACK_DB_MISSING_MSG}</p></div>`;
+    return;
+  }
+  if(!pack){
+    showToast("Pack non trovato", true);
+    goToGiftPanel(null);
+    return;
+  }
+  let shownKey = "";
+  const draw = (pack, coins, highlightId) => {
+    shownKey = `${pack.status}|${coins.map(c => c.id).join(",")}`;
+    const n = coins.length, size = pack.size;
+    const full = n >= size;
+    const unit = pack.unit_price != null ? Number(pack.unit_price) : (Number(pack.price) || 0) / size;
+    const slots = [];
+    for(let i = 0; i < size; i++){
+      const c = coins[i];
+      if(c){
+        slots.push(`
+          <div class="pack-slot pack-slot-filled ${c.id === highlightId ? "pack-slot-new" : ""}">
+            <span class="pack-slot-num">${i + 1}</span>
+            <span class="pack-slot-code">${c.session_code || fakeDisplayCode(c.id)}</span>
+            <span class="pack-slot-check">${icons.check}</span>
+          </div>`);
+      }else{
+        slots.push(`
+          <div class="pack-slot ${i === n ? "pack-slot-next" : ""}">
+            <span class="pack-slot-num">${i + 1}</span>
+            <span class="pack-slot-wait">${i === n ? "Passa il gettone…" : "In attesa"}</span>
+          </div>`);
+      }
+    }
+    app.innerHTML = `
+      <div class="card coin-status card-enter" id="packCollectCard">
+        <p class="status-sub" style="margin:0 0 6px">Pack regalo · ${pack.status === "collecting" ? "in preparazione" : "pronto"}</p>
+        <p class="status-title">${full ? "Pack completo!" : `Passa ${size === 1 ? "il gettone" : `i ${size} gettoni`}`}</p>
+        <div style="margin:4px 0 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <span class="gift-chip">${icons.users}${peopleLabel(size)}</span>
+          <span class="gift-chip">${formatEuro(pack.price)}</span>
+          <span class="gift-chip gift-chip-soft">${formatEuro(unit)} a persona</span>
+        </div>
+        <div class="pack-progress"><div class="pack-progress-bar" style="width:${Math.round(n / size * 100)}%"></div></div>
+        <p class="note-text" style="margin:8px 0 12px"><strong>${n} di ${size}</strong> gettoni collegati</p>
+        <div class="pack-slots">${slots.join("")}</div>
+        ${full ? "" : `<p class="note-text" style="margin:0 0 18px">Avvicina i gettoni al telefono uno alla volta. Se si apre Safari puoi continuare da lì: questa lista si aggiorna da sola.</p>`}
+        <button class="btn btn-primary" id="packDoneBtn" ${n ? "" : "disabled style=\"opacity:.5\""}>${full ? "OK, pack pronto" : "OK, chiudi il pack"}</button>
+        <button class="btn btn-secondary" id="packCancelBtn" style="margin-top:10px">Annulla pack</button>
+      </div>`;
+    document.getElementById("packDoneBtn").onclick = () => {
+      const close = async () => {
+        try{ await finishPack(pack.id); }catch(e){ showToast("Errore di salvataggio. Riprova.", true); return; }
+        stopPackPoll();
+        showToast("Pack pronto");
+        goToGiftPanel(pack.id);
+      };
+      if(n < size) confirmAction(`Hai collegato ${n} gettoni su ${size}. Il pack resta valido per ${peopleLabel(size)}: chiuderlo così?`, close);
+      else close();
+    };
+    document.getElementById("packCancelBtn").onclick = () => {
+      confirmAction(n ? `Annullare il pack? ${n === 1 ? "Il gettone collegato tornerà libero" : `I ${n} gettoni collegati torneranno liberi`}.` : "Annullare il pack?", async () => {
+        try{ await cancelPack(pack.id); }catch(e){ showToast("Errore di salvataggio. Riprova.", true); return; }
+        stopPackPoll();
+        showToast("Pack annullato");
+        goToGiftPanel(null);
+      });
+    };
+  };
+  draw(pack, coins, opts.highlightId);
+  // La lista si aggiorna da sola mentre passi i gettoni (anche da Safari).
+  const poll = async () => {
+    if(!document.getElementById("packCollectCard")){ stopPackPoll(); return; }
+    if(document.querySelector(".modal-overlay")) return; // non ridisegno sotto un popup aperto
+    try{
+      const [p, c] = await Promise.all([sbSelectPack(packId), sbSelectPackCoins(packId)]);
+      if(!p || !document.getElementById("packCollectCard")) return;
+      const key = `${p.status}|${c.map(x => x.id).join(",")}`;
+      if(key !== shownKey){
+        const known = new Set(shownKey.split("|")[1].split(","));
+        const added = c.find(x => !known.has(x.id));
+        draw(p, c, added && added.id);
+        if(p.status !== "collecting"){ stopPackPoll(); goToGiftPanel(p.status === "done" ? p.id : null); }
+      }
+    }catch(e){ /* rete: riprova al prossimo giro */ }
+  };
+  packPollTimer = setInterval(poll, 2000);
+  packPollNow = poll;
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && packPollTimer && document.getElementById("packCollectCard")){
+    // tornando dall'altra app aggiorno subito, senza aspettare i 2 secondi
+    if(packPollNow) packPollNow();
+  }
+});
+
+function goToGiftPanel(focusId){
+  adminFocusCoinId = focusId || null;
+  setAdminMode("gift");
+  if(window.history && window.history.replaceState) history.replaceState(null, "", window.location.pathname + "?admin");
+  renderAdmin();
+}
+
+// Barra "pack in corso" in cima al pannello.
+async function fillPackBanner(){
+  const slot = document.getElementById("packBannerSlot");
+  if(!slot) return;
+  try{
+    const p = await sbGetOpenPack();
+    if(!p || !document.getElementById("packBannerSlot")) return;
+    const coins = await sbSelectPackCoins(p.id);
+    slot.innerHTML = `
+      <div class="pack-banner">
+        <span class="pack-banner-icon">${icons.users}</span>
+        <span class="pack-banner-text">Pack in preparazione · <strong>${coins.length}/${p.size}</strong> gettoni<br><small>Tocca Apri per continuare</small></span>
+        <button type="button" class="btn btn-primary btn-small" id="packBannerOpen">Apri</button>
+      </div>`;
+    document.getElementById("packBannerOpen").onclick = () => renderPackCollect(p.id);
+  }catch(e){ /* tabella pack non ancora creata: niente barra */ }
 }
 
 // Cambia la durata di TUTTI i gettoni del pack.
@@ -4215,10 +4437,7 @@ function handleChangePackDuration(packCoins, onDone){
     onSave: async (v, u) => {
       try{
         for(const pc of packCoins) await sbSetGiftDuration(pc, v, u);
-        const s = getPackSession();
-        if(s && s.packId === c.pack_id){
-          setPackSession({ ...s, value: v, unit: u, expiresAt: addDuration(s.firstScanAt, v, u).toISOString() });
-        }
+        await sbUpdatePack(c.pack_id, { duration_value: v, duration_unit: u, expires_at: addDuration(c.first_scan_at, v, u).toISOString() }).catch(() => {});
         showToast(`Nuova durata del pack: ${formatDurationDisplay(v, u)}`);
         if(onDone) onDone();
       }catch(e){
@@ -4229,24 +4448,26 @@ function handleChangePackDuration(packCoins, onDone){
   });
 }
 
-// Reset di tutto il pack: ogni gettone torna nuovo (nuovo codice) e normale.
+// Reset di tutto il pack: ogni gettone torna libero (nuovo codice).
 function handleResetPack(packCoins, onDone){
   const n = packCoins.length;
-  confirmAction(`Reset del pack da ${packSize(packCoins[0])}? ${n === 1 ? "Il gettone collegato tornerà nuovo" : `I ${n} gettoni collegati torneranno nuovi`}, riutilizzabili da zero.`, async () => {
+  confirmAction(`Reset del pack da ${packSize(packCoins[0])}? ${n === 1 ? "Il gettone collegato tornerà libero" : `I ${n} gettoni collegati torneranno liberi`}, riutilizzabili da zero.`, async () => {
     for(const c of packCoins) await resetCoinFields(c);
-    const s = getPackSession();
-    if(s && s.packId === packCoins[0].pack_id) clearPackSession();
+    await sbUpdatePack(packCoins[0].pack_id, { status: "cancelled" }).catch(() => {});
     loadCoinList();
     if(onDone) onDone();
   });
 }
 
-// Campi di una moneta azzerata (usato da Reset e Reset pack).
+// Campi di una moneta azzerata (Reset e Reset pack). Le monete generate come
+// "regalo" o "gettone pack" restano di quel tipo; le altre tornano normali.
 async function resetCoinFields(coin){
   const newSessionCode = await generateUniqueSessionCode();
   const fields = { first_scan_at: null, expires_at: null, duration_value: null, duration_unit: null, session_code: newSessionCode, device_id: null };
-  if(giftColumnsReady(coin)){ fields.is_gift = false; fields.gift_people = null; }
+  const kind = coin.coin_kind;
+  if(giftColumnsReady(coin)){ fields.is_gift = kind === "gift" || kind === "pack"; fields.gift_people = null; }
   if(Object.prototype.hasOwnProperty.call(coin, "pack_id")){ fields.pack_id = null; fields.pack_size = null; fields.gift_price = null; }
+  if(Object.prototype.hasOwnProperty.call(coin, "pack_slot")) fields.pack_slot = null;
   return sbUpdateCoin(coin.id, fields);
 }
 
@@ -4255,8 +4476,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-11-26.3";
-const APP_VERSION_LABEL = "26/11/2026 · 3";
+const APP_VERSION = "2026-11-27.1";
+const APP_VERSION_LABEL = "27/11/2026 · 1";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
@@ -4800,8 +5021,8 @@ async function renderCoinView(coinId){
     applyGiftTheme(true);
     app.innerHTML = `<div class="card coin-status card-enter">
       <div class="icon-circle" style="background:rgba(242,201,126,0.16);color:#f2c97e">${icons.gift}</div>
-      <p class="status-title">Regalo non ancora attivo</p>
-      <p class="status-sub">Questa VirtualCoin regalo deve ancora essere attivata. Chiedi allo staff di VirtualGate.</p>
+      <p class="status-title">${isPackToken(coin) ? "Gettone non ancora attivo" : "Regalo non ancora attivo"}</p>
+      <p class="status-sub">${isPackToken(coin) ? "Questo gettone deve ancora essere inserito in un pack." : "Questa VirtualCoin regalo deve ancora essere attivata."} Chiedi allo staff di VirtualGate.</p>
     </div>`;
     return;
   }else if(!coin.first_scan_at){
@@ -4925,7 +5146,7 @@ function renderActiveCard(coin, expiry, animated){
       <span class="gift-people-banner-text"><span class="gift-people-banner-main">${isPackCoin(coin)
         ? `Pack regalo da <strong><span class="gift-people-banner-num">${packSize(coin)}</span> ${packSize(coin) === 1 ? "persona" : "persone"}</strong>`
         : `Valida per <strong><span class="gift-people-banner-num">${people}</span> ${people === 1 ? "persona" : "persone"}</strong>`}</span>
-        <span class="gift-people-banner-price">Valore ${formatEuro(giftPrice(coin))}</span></span>
+        <span class="gift-people-banner-price">Valore ${formatEuro(giftPrice(coin))} · ${formatEuro(giftUnitPrice(coin))} a persona</span></span>
     </div>` : ""}
     <div class="date-block">
       <div class="date-row"><span>Attivata il</span><strong>${fmtDateTime(coin.first_scan_at)}</strong></div>
@@ -4992,7 +5213,7 @@ function renderAdmin(){
 
   app.innerHTML = `
     <div class="card-enter">
-    ${packBannerHtml()}
+    <div id="packBannerSlot"></div>
     <div class="admin-header">
       <p class="admin-title">VIRTUAL COIN<span class="server-led server-led-standalone" id="serverLed" title="Verifica stato server…"></span></p>
       <div class="admin-actions">
@@ -5007,6 +5228,11 @@ function renderAdmin(){
               <span>${gift ? "Genera moneta regalo" : "Genera nuova VirtualCoin"}</span>
               <span class="ios-menu-item-icon">${gift ? icons.gift : icons.plus}</span>
             </button>
+            ${gift ? `
+            <button type="button" class="ios-menu-item" id="menuCreatePack" role="menuitem">
+              <span>Genera gettone pack</span>
+              <span class="ios-menu-item-icon">${icons.users}</span>
+            </button>` : ""}
             <button type="button" class="ios-menu-item" id="menuStats" role="menuitem">
               <span>Statistiche</span>
               <span class="ios-menu-item-icon">${icons.chart}</span>
@@ -5033,6 +5259,9 @@ function renderAdmin(){
     </div>
     ${standaloneTipHtml()}
     ${gift ? `
+    <div class="top-actions">
+      <button class="btn btn-primary btn-with-icon" id="newPackBtn">${icons.users}Nuovo pack</button>
+    </div>
     <div class="duration-row">
       <button type="button" class="duration-row-text" id="changePriceBtn">
         Prezzo a persona :&nbsp;&nbsp;<strong id="currentPriceDisplay">${formatEuro(giftPricePerPerson)}</strong>
@@ -5058,7 +5287,12 @@ function renderAdmin(){
   wireStandaloneTip();
   const priceBtn = document.getElementById("changePriceBtn");
   if(priceBtn) priceBtn.onclick = openPricePicker;
-  wirePackBanner(renderAdmin);
+  stopPackPoll();
+  fillPackBanner();
+  const newPackBtn = document.getElementById("newPackBtn");
+  if(newPackBtn) newPackBtn.onclick = () => openPackSetupModal({ onCreated: (pack) => renderPackCollect(pack.id) });
+  const genPack = document.getElementById("menuCreatePack");
+  if(genPack) genPack.onclick = () => { closeAdminMenu(); handleCreateCoin({ pack: true }); };
   const modeSeg = document.getElementById("modeSegmented");
   positionSegmentedThumb(modeSeg, true);
   makeSegmentedDraggable(modeSeg, (btn) => {
@@ -5988,6 +6222,7 @@ function renderFilteredCoinList(){
   const packGroups = {};
   if(gift){
     allCoinsCache.filter(isPackCoin).forEach(c => { (packGroups[c.pack_id] = packGroups[c.pack_id] || []).push(c); });
+    Object.values(packGroups).forEach(g => g.sort((a, b) => (a.pack_slot || 999) - (b.pack_slot || 999)));
   }
   const seenPacks = new Set();
   const items = [];
@@ -6149,8 +6384,7 @@ function packRowHtml(packCoins){
   const now = new Date();
   const expired = expiry && now >= expiry;
   const used = packCoins.filter(pc => pc.device_id).length;
-  const session = getPackSession();
-  const collecting = session && session.packId === c.pack_id;
+  const collecting = false;
   const badge = expired
     ? `<span class="badge badge-red">Scaduto</span>`
     : `<span class="badge ${used ? "badge-green" : "badge-amber"}">${used ? `Usati ${used}/${packCoins.length}` : "Attivo · in attesa"}</span>`;
@@ -6163,7 +6397,7 @@ function packRowHtml(packCoins){
         <div class="pack-row-title">Pack da ${size}</div>
         <div class="coin-row-chips">
           <span class="gift-chip">${icons.users}${packCoins.length}/${size} gettoni</span>
-          <span class="gift-chip">${formatEuro(giftPrice(c))}</span>
+          ${priceChipsHtml(c)}
         </div>
       </div>
       <div class="coin-row-top-right">
@@ -6206,11 +6440,10 @@ function wirePackRow(packCoins){
     handleChangePackDuration(packCoins, () => loadCoinList());
   };
   const add = row.querySelector(".btn-pack-add");
-  if(add) add.onclick = (e) => {
+  if(add) add.onclick = async (e) => {
     e.stopPropagation();
-    resumePackSession(packCoins);
-    showToast("Modalità pack attiva: passa i gettoni dal telefono");
-    renderAdmin();
+    try{ await reopenPack(packCoins[0].pack_id); }catch(err){ showToast(PACK_DB_MISSING_MSG, true); return; }
+    renderPackCollect(packCoins[0].pack_id);
   };
   row.querySelector(".btn-overflow-menu").onclick = (e) => {
     e.stopPropagation();
@@ -6240,8 +6473,8 @@ function coinRowHtml(id, coin){
           <button type="button" class="icon-btn icon-btn-xs btn-view-link" aria-label="Vedi link">${icons.link}</button>
         </div>
         ${coin.label ? `<div class="coin-row-label">${coin.label}</div>` : ""}
-        ${isGiftCoin(coin) && !coin.first_scan_at ? `<div class="coin-row-chips"><span class="gift-chip">${icons.gift}Regalo da attivare</span></div>` : ""}
-        ${isGiftCoin(coin) && coin.first_scan_at ? `<div class="coin-row-chips"><button type="button" class="gift-chip gift-chip-btn btn-gift-people" aria-label="Cambia persone">${icons.users}${peopleLabel(giftPeople(coin))}</button><span class="gift-chip">${formatEuro(giftPrice(coin))}</span></div>` : ""}
+        ${isGiftCoin(coin) && !coin.first_scan_at ? `<div class="coin-row-chips">${isFreePackToken(coin) ? `<span class="gift-chip">${icons.users}Gettone pack libero</span>` : `<span class="gift-chip">${icons.gift}Regalo da attivare</span>`}</div>` : ""}
+        ${isGiftCoin(coin) && coin.first_scan_at ? `<div class="coin-row-chips"><button type="button" class="gift-chip gift-chip-btn btn-gift-people" aria-label="Cambia persone">${icons.users}${peopleLabel(giftPeople(coin))}</button>${priceChipsHtml(coin)}</div>` : ""}
       </div>
       <div class="coin-row-top-right">
         ${statusBadge(coin)}
@@ -6264,7 +6497,7 @@ function coinRowHtml(id, coin){
         Scade il: ${expiry ? fmtDate(expiry.toISOString()) : "—"} · Durata: <strong class="coin-row-duration">${derivedDurationLabel(coin)}</strong>
       </div>
       <div class="btn-row">
-        ${!coin.first_scan_at ? `<button class="btn btn-secondary btn-small btn-manual-activate">Attiva senza NFC</button>` : ""}
+        ${!coin.first_scan_at ? `<button class="btn btn-secondary btn-small btn-manual-activate">${isFreePackToken(coin) ? "Crea pack" : "Attiva senza NFC"}</button>` : ""}
         <button class="btn btn-secondary btn-small btn-reset btn-with-icon">${icons.reset}Reset</button>
       </div>
     </div>
@@ -6278,7 +6511,7 @@ let creatingCoin = false;
 async function handleCreateCoin(opts = {}){
   if(creatingCoin) return;
   creatingCoin = true;
-  showToast(opts.gift ? "Creo la moneta regalo…" : "Creo la VirtualCoin…");
+  showToast(opts.pack ? "Creo il gettone pack…" : opts.gift ? "Creo la moneta regalo…" : "Creo la VirtualCoin…");
   try{
     let code;
     let attempts = 0;
@@ -6292,13 +6525,14 @@ async function handleCreateCoin(opts = {}){
     let sessionCode = await generateUniqueSessionCode();
 
     const extra = { session_code: sessionCode };
-    if(opts.gift) extra.is_gift = true;
+    if(opts.pack){ extra.is_gift = true; extra.coin_kind = "pack"; }
+    else if(opts.gift){ extra.is_gift = true; extra.coin_kind = "gift"; }
     await sbInsertCoin(code, extra);
     document.querySelectorAll(".vc-toast").forEach(t => t.remove());
-    showGeneratedLinkPopup(code, opts.gift);
+    showGeneratedLinkPopup(code, opts.pack ? "pack" : opts.gift ? "gift" : null);
     loadCoinList();
   }catch(e){
-    showToast(opts.gift ? "Errore: moneta regalo non creata (manca lo script SQL?)." : "Errore durante la generazione. Riprova.", true);
+    showToast(opts.gift || opts.pack ? "Errore: moneta non creata (manca lo script SQL aggiornato?)." : "Errore durante la generazione. Riprova.", true);
   }finally{
     creatingCoin = false;
   }
@@ -6327,7 +6561,8 @@ function showCoinLinkPopup(coin){
   document.getElementById("closeExistingLinkPopup").onclick = () => closeModal(overlay);
 }
 
-function showGeneratedLinkPopup(code, gift){
+function showGeneratedLinkPopup(code, kind){
+  const gift = kind === "gift", pack = kind === "pack";
   const url = buildCoinUrl(code);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
@@ -6336,8 +6571,8 @@ function showGeneratedLinkPopup(code, gift){
       <div class="icon-circle" style="width:72px;height:72px;margin-bottom:14px;background:rgba(52,199,89,0.15);color:var(--green)">
         ${icons.check}
       </div>
-      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px">${gift ? "Moneta regalo creata" : "VirtualCoin creata"}</p>
-      <p style="margin-bottom:14px">Scrivi questo link sul tag NFC${gift ? ". Quando la passi dal telefono admin scegli persone e durata e la attivi." : ":"}</p>
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px">${pack ? "Gettone pack creato" : gift ? "Moneta regalo creata" : "VirtualCoin creata"}</p>
+      <p style="margin-bottom:14px">Scrivi questo link sul tag NFC${pack ? ". Resterà libero finché non lo metti in un pack." : gift ? ". Quando la passi dal telefono admin scegli persone e durata e la attivi." : ":"}</p>
       <p style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;background:rgba(255,255,255,0.08);padding:12px 14px;border-radius:14px;word-break:break-all;color:var(--text);text-align:left;border:1px solid var(--glass-border)">${url}</p>
       <button class="btn btn-primary" id="copyLinkBtn" style="margin-top:16px">Copia link</button>
       <button class="btn btn-secondary" id="closeLinkPopup" style="margin-top:10px">Chiudi</button>
@@ -6376,6 +6611,10 @@ function handleDeleteCoin(coin){
 
 function handleManualActivate(coin){
   const currentCode = coin.session_code || fakeDisplayCode(coin.id);
+  if(isFreePackToken(coin)){
+    openPackSetupModal({ firstCoin: coin, onCreated: (pack) => renderPackCollect(pack.id, { highlightId: coin.id }) });
+    return;
+  }
   if(isGiftCoin(coin)){
     openGiftSetupModal(coin, (updated) => {
       adminFocusCoinId = updated.id;
@@ -6544,59 +6783,65 @@ async function renderAdminCoinScan(coinId, opts = {}){
     }catch(e){ /* resta com'è: si può sempre fare Reset */ }
   }
 
-  // Modalità pack attiva: il gettone passato entra da solo nel pack, senza popup.
-  const session = getPackSession();
-  if(session && !opts.skipPack && isValidCoinFormat(coinId)){
-    if(coin && !Object.prototype.hasOwnProperty.call(coin, "pack_id")){
-      showToast(PACK_DB_MISSING_MSG, true);
-    }else if(coin && coin.pack_id === session.packId){
+  // Pack in preparazione (su Supabase): il gettone passato entra da solo nel
+  // pack, senza popup. Vale da qualsiasi telefono/browser admin.
+  let openPack = null;
+  if(!opts.skipPack && isValidCoinFormat(coinId)){
+    try{ openPack = await sbGetOpenPack(); }catch(e){ openPack = null; }
+  }
+  if(openPack){
+    if(coin && coin.pack_id === openPack.id){
       showToast("Questo gettone è già nel pack");
-      renderPackScanCard(coin);
-      return;
-    }else{
-      const target = coin || { id: coinId, _unregistered: true };
-      const doAdd = async () => {
-        applyGiftTheme(true);
-        app.innerHTML = `<div class="card coin-status card-enter"><p class="status-sub" style="margin:0">Aggiungo al pack…</p></div>`;
-        try{
-          const { updated, linked } = await addCoinToActivePack(target, session);
-          showToast(linked >= session.size ? `Pack completo: ${linked}/${session.size} gettoni` : `Gettone aggiunto: ${linked}/${session.size}`);
-          renderPackScanCard(updated);
-        }catch(e){
-          showToast("Errore: il gettone non è stato aggiunto al pack.", true);
-          renderAdminCoinScan(coinId, { ...opts, skipPack: true });
-        }
-      };
-      // Gettone già usato (o in un altro pack/regalo): chiedo prima di toccarlo.
-      if(coin && (coin.first_scan_at || coin.device_id || isGiftCoin(coin))){
-        applyGiftTheme(true);
-        const code = coin.session_code || fakeDisplayCode(coin.id);
-        app.innerHTML = `
-          <div class="card coin-status card-enter">
-            ${packBannerHtml()}
-            <p class="status-sub" style="margin:0 0 6px">Modalità pack</p>
-            <p class="status-title">${code}</p>
-            <div style="margin:6px 0 14px">${statusBadge(coin)}</div>
-            <p class="status-sub" style="margin-bottom:18px">Questo gettone ${isPackCoin(coin) ? "è già in un altro pack" : isGiftCoin(coin) ? "è già una moneta regalo" : "risulta già usato"}. Se lo aggiungi al pack riparte da zero.</p>
-            <button class="btn btn-primary" id="packForceAddBtn">Aggiungi comunque al pack</button>
-            <button class="btn btn-secondary" id="packSkipBtn" style="margin-top:10px">Lascialo com'è</button>
-          </div>`;
-        wirePackBanner(() => renderAdminCoinScan(coinId, opts));
-        document.getElementById("packForceAddBtn").onclick = doAdd;
-        document.getElementById("packSkipBtn").onclick = () => renderAdminCoinScan(coinId, { ...opts, skipPack: true });
-        return;
-      }
-      doAdd();
+      renderPackCollect(openPack.id, { highlightId: coin.id });
       return;
     }
+    const target = coin || { id: coinId, _unregistered: true };
+    const doAdd = async () => {
+      applyGiftTheme(true);
+      app.innerHTML = `<div class="card coin-status card-enter"><p class="status-sub" style="margin:0">Aggiungo al pack…</p></div>`;
+      try{
+        const r = await addCoinToPack(target, openPack);
+        if(r.full) showToast(`Il pack è già completo (${r.linked}/${openPack.size})`, true);
+        else if(r.already) showToast("Questo gettone è già nel pack");
+        else showToast(r.linked >= openPack.size ? `Pack completo: ${r.linked}/${openPack.size}` : `Gettone ${r.linked} di ${openPack.size} aggiunto`);
+        renderPackCollect(openPack.id, { highlightId: coinId });
+      }catch(e){
+        showToast("Errore: il gettone non è stato aggiunto al pack.", true);
+        renderAdminCoinScan(coinId, { ...opts, skipPack: true });
+      }
+    };
+    const free = !coin || (!coin.first_scan_at && !coin.device_id && !isBigGift(coin) && !isPackCoin(coin));
+    if(free){ doAdd(); return; }
+    // Gettone già usato, moneta regalo o gettone di un altro pack: chiedo prima.
+    applyGiftTheme(true);
+    const code = coin.session_code || fakeDisplayCode(coin.id);
+    app.innerHTML = `
+      <div class="card coin-status card-enter">
+        <p class="status-sub" style="margin:0 0 6px">Pack in preparazione</p>
+        <p class="status-title">${code}</p>
+        <div style="margin:6px 0 14px">${statusBadge(coin)}</div>
+        <p class="status-sub" style="margin-bottom:18px">Questo gettone ${isPackCoin(coin) ? "è già in un altro pack" : isBigGift(coin) ? "è una moneta regalo" : "risulta già usato"}. Se lo aggiungi al pack riparte da zero.</p>
+        <button class="btn btn-primary" id="packForceAddBtn">Aggiungi comunque al pack</button>
+        <button class="btn btn-secondary" id="packSkipBtn" style="margin-top:10px">Lascialo com'è</button>
+        <button class="btn btn-secondary" id="packBackBtn" style="margin-top:10px">Torna al pack</button>
+      </div>`;
+    document.getElementById("packForceAddBtn").onclick = doAdd;
+    document.getElementById("packSkipBtn").onclick = () => renderAdminCoinScan(coinId, { ...opts, skipPack: true });
+    document.getElementById("packBackBtn").onclick = () => renderPackCollect(openPack.id);
+    return;
   }
 
   // Moneta non ancora attivata (o mai registrata): prima di tutto il popup
   // "normale o regalo?". Le monete già attive sanno già cosa sono.
   const isNew = !coin || !coin.first_scan_at;
   // Moneta generata come "regalo": niente popup, si va dritti a persone/durata.
-  if(isNew && !opts.type && isGiftCoin(coin) && !isPackCoin(coin)){
+  if(isNew && !opts.type && isBigGift(coin)){
     renderGiftSetupCard(coin);
+    return;
+  }
+  // Gettone pack libero (generato con "Genera gettone pack").
+  if(isNew && !opts.type && isFreePackToken(coin)){
+    renderFreePackTokenCard(coin);
     return;
   }
   if(isNew && !opts.type){
@@ -6624,17 +6869,16 @@ async function renderAdminCoinScan(coinId, opts = {}){
           renderAdminCoinScan(coinId, { type: "normal" });
           return;
         }
-        renderAdminCoinScan(coinId, { type: "pack" });
+        openPackSetupModal({
+          firstCoin: coin || { id: coinId, _unregistered: true },
+          onCreated: (pack) => renderPackCollect(pack.id, { highlightId: coinId })
+        });
       });
     return;
   }
 
   if(isNew && opts.type === "gift" && isValidCoinFormat(coinId)){
     renderGiftSetupCard(coin || { id: coinId, _unregistered: true });
-    return;
-  }
-  if(isNew && opts.type === "pack" && isValidCoinFormat(coinId)){
-    renderPackSetupCard(coin || { id: coinId, _unregistered: true });
     return;
   }
 
@@ -6675,7 +6919,7 @@ async function renderAdminCoinScan(coinId, opts = {}){
       ${coin.label ? `<p class="status-sub" style="margin:0 0 10px">${coin.label}</p>` : ""}
       <div style="margin:6px 0 16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">
         ${statusBadge(coin)}
-        ${gift ? `<button type="button" class="gift-chip gift-chip-btn" id="scanPeopleBtn">${icons.users}${peopleLabel(giftPeople(coin))}</button><span class="gift-chip">${formatEuro(giftPrice(coin))}</span>` : ""}
+        ${gift ? `<button type="button" class="gift-chip gift-chip-btn" id="scanPeopleBtn">${icons.users}${peopleLabel(giftPeople(coin))}</button>${priceChipsHtml(coin)}` : ""}
       </div>
       <p class="note-text" style="margin-bottom:22px">
         Attivata il: ${fmtDate(coin.first_scan_at)}<br>
@@ -6698,46 +6942,25 @@ async function renderAdminCoinScan(coinId, opts = {}){
   if(giftDurBtn) giftDurBtn.onclick = () => handleChangeGiftDuration(coin, again);
 }
 
-// Scheda "nuovo pack": quanti gettoni (1 a persona) e per quanto tempo.
-// Il gettone appena passato è il primo del pack.
-function renderPackSetupCard(coin){
+// Gettone pack libero passato dal telefono admin (nessun pack in preparazione).
+function renderFreePackTokenCard(coin){
   applyGiftTheme(true);
-  const state = { isPack: true, people: 5, value: giftDefaultValue, unit: giftDefaultUnit };
   const code = coin.session_code || fakeDisplayCode(coin.id);
   app.innerHTML = `
-    <div class="card coin-status card-enter" id="packSetupCard">
-      <p class="status-sub" style="margin:0 0 6px">Modalità admin · nuovo pack regalo</p>
+    <div class="card coin-status card-enter">
+      <img class="free-token-img" src="${coinImgFor(coin)}" alt="" onerror="coinImgFallback(this)">
+      <p class="status-sub" style="margin:0 0 6px">Modalità admin · gettone pack</p>
       <p class="status-title">${code}</p>
-      <div style="margin:6px 0 18px"><span class="gift-chip">${icons.users}Primo gettone del pack</span></div>
-      ${giftSetupHtml(state)}
-      <button class="btn btn-primary" id="packOkBtn">OK, crea pack</button>
-      <button class="btn btn-secondary" id="packBackBtn" style="margin-top:10px">Indietro</button>
+      <div style="margin:6px 0 14px"><span class="gift-chip">${icons.users}Libero, non in un pack</span></div>
+      <p class="status-sub" style="margin-bottom:20px">Per usarlo crea un pack: questo gettone sarà il n° 1, poi passi gli altri.</p>
+      <button class="btn btn-primary" id="freePackCreateBtn">Crea un pack con questo gettone</button>
+      <button class="btn btn-secondary" id="freePackPanelBtn" style="margin-top:10px">Apri il pannello</button>
     </div>`;
-  const card = document.getElementById("packSetupCard");
-  const refresh = wireGiftSetup(card, state);
-  const startValue = state.value, startUnit = state.unit;
-  Promise.all([loadGiftDefaultDuration(), loadGiftPrice()]).then(() => {
-    if(state.value === startValue && state.unit === startUnit){
-      state.value = giftDefaultValue;
-      state.unit = giftDefaultUnit;
-    }
-    if(document.body.contains(card)) refresh();
+  document.getElementById("freePackCreateBtn").onclick = () => openPackSetupModal({
+    firstCoin: coin,
+    onCreated: (pack) => renderPackCollect(pack.id, { highlightId: coin.id })
   });
-  document.getElementById("packBackBtn").onclick = () => renderAdminCoinScan(coin.id, { skipPack: true });
-  const okBtn = document.getElementById("packOkBtn");
-  okBtn.onclick = async () => {
-    okBtn.disabled = true;
-    okBtn.textContent = "Creazione…";
-    try{
-      const updated = await createPackFromCoin(coin, state.people, state.value, state.unit);
-      showToast(state.people > 1 ? `Pack creato: passa gli altri ${state.people - 1} gettoni` : "Pack creato");
-      renderPackScanCard(updated);
-    }catch(e){
-      okBtn.disabled = false;
-      okBtn.textContent = "OK, crea pack";
-      showToast("Errore durante la creazione del pack. Riprova.", true);
-    }
-  };
+  document.getElementById("freePackPanelBtn").onclick = () => goToGiftPanel(coin.id);
 }
 
 // Scheda admin di un gettone che fa parte di un pack: mostra il pack intero.
@@ -6751,21 +6974,19 @@ async function renderPackScanCard(coin){
   const current = packCoins.find(c => c.id === coin.id) || coin;
   const size = packSize(current);
   const linked = packCoins.length;
-  const session = getPackSession();
-  const collecting = !!(session && session.packId === current.pack_id);
+  const collecting = false;
   const expiry = effectiveExpiry(current);
   const codes = packCoins.map(c =>
       `<span class="pack-code ${c.id === current.id ? "pack-code-current" : ""}">${c.session_code || fakeDisplayCode(c.id)}</span>`).join("")
     + Array(Math.max(0, size - linked)).fill(`<span class="pack-code pack-code-empty">······</span>`).join("");
   app.innerHTML = `
     <div class="card coin-status card-enter">
-      ${collecting ? packBannerHtml() : ""}
       <p class="status-sub" style="margin:0 0 6px">Modalità admin · pack regalo</p>
       <p class="status-title">Pack da ${size}</p>
       <div style="margin:6px 0 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center">
         ${statusBadge(current)}
         <span class="gift-chip">${icons.users}${peopleLabel(size)}</span>
-        <span class="gift-chip">${formatEuro(giftPrice(current))}</span>
+        ${priceChipsHtml(current)}
       </div>
       <p class="note-text" style="margin-bottom:6px">Gettoni collegati: <strong>${linked} di ${size}</strong> · questo è evidenziato</p>
       <div class="pack-codes">${codes}</div>
@@ -6781,15 +7002,12 @@ async function renderPackScanCard(coin){
       <button class="btn btn-secondary btn-with-icon" id="packResetBtn" style="margin-top:10px">${icons.reset}Reset pack intero</button>
     </div>`;
   const again = () => renderAdminCoinScan(current.id, { skipPack: true });
-  wirePackBanner(again);
   const resume = document.getElementById("packResumeBtn");
-  if(resume) resume.onclick = () => { resumePackSession(packCoins); showToast("Modalità pack attiva: passa i gettoni"); again(); };
-  document.getElementById("packPanelBtn").onclick = () => {
-    adminFocusCoinId = current.pack_id;
-    setAdminMode("gift");
-    history.replaceState(null, "", window.location.pathname + "?admin");
-    renderAdmin();
+  if(resume) resume.onclick = async () => {
+    try{ await reopenPack(current.pack_id); }catch(e){ showToast(PACK_DB_MISSING_MSG, true); return; }
+    renderPackCollect(current.pack_id);
   };
+  document.getElementById("packPanelBtn").onclick = () => goToGiftPanel(current.pack_id);
   document.getElementById("packDurationBtn").onclick = () => handleChangePackDuration(packCoins, again);
   const unlock = document.getElementById("packUnlockBtn");
   if(unlock) unlock.onclick = () => handleUnlockDevice(current, again);
