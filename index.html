@@ -4102,16 +4102,15 @@ function wireGiftSetup(root, state){
   const q = name => root.querySelector(`[data-gs="${name}"]`);
   const hasStepper = !!q("count");
   const hasAdventure = !!root.querySelector(".adv-opt");
-  // Moneta regalo grande: 1 giocatore per VR, stanza intera per Crime,
-  // numero di giocatori (da 10) per Skill.
+  // Moneta regalo grande: VR e Skill con − / + per i giocatori (VR parte da
+  // 1, Skill da 10); Crime Room = stanza intera, senza giocatori.
   const syncGiftKind = () => {
     if(state.isPack || !q("stepperWrap")) return;
     const adv = state.adventure || "vr";
-    q("stepperWrap").hidden = adv !== "skill";
-    q("singleLine").hidden = adv === "skill";
-    q("singleText").textContent = adv === "crime" ? "Stanza Crime Room" : "1 giocatore";
-    if(adv === "skill"){ if(state.people <= 1) state.people = SKILL_INCLUDED; }
-    else state.people = 1;
+    q("stepperWrap").hidden = adv === "crime";
+    q("singleLine").hidden = adv !== "crime";
+    q("singleText").textContent = "Stanza Crime Room";
+    if(adv === "crime") state.people = 1;
   };
   const refresh = () => {
     syncGiftKind();
@@ -4129,7 +4128,7 @@ function wireGiftSetup(root, state){
       const total = adventurePrice(adv, state.people, !!state.isPack);
       const note = adventurePriceNote(adv, state.people, !!state.isPack);
       if(adv === "vr" && state.people > 1){
-        const unitP = state.isPack ? unitPriceFor(state.people) : singleGiftPrice();
+        const unitP = unitPriceFor(state.people);
         price.innerHTML = `${state.people} × ${formatEuro(unitP)} = <strong>${formatEuro(total)}</strong>${note ? `<br><small>${note}</small>` : ""}`;
       }else{
         price.innerHTML = `Prezzo: <strong>${formatEuro(total)}</strong>${note ? `<br><small>${note}</small>` : ""}`;
@@ -4137,6 +4136,10 @@ function wireGiftSetup(root, state){
     }
   };
   root.querySelectorAll(".adv-opt").forEach(b => b.onclick = () => {
+    // cambiando avventura sulla moneta regalo riparto dal numero di giocatori tipico
+    if(!state.isPack && b.dataset.adv !== state.adventure){
+      state.people = b.dataset.adv === "skill" ? SKILL_INCLUDED : 1;
+    }
     state.adventure = b.dataset.adv;
     root.querySelectorAll(".adv-opt").forEach(x => x.classList.toggle("active", x === b));
     refresh();
@@ -4295,14 +4298,14 @@ function adventurePrice(adv, n, isBox){
   n = Math.max(1, n || 1);
   if(adv === "crime") return priceCrime;
   if(adv === "skill") return priceSkillBase + Math.max(0, n - SKILL_INCLUDED) * priceSkillExtra;
-  return n * (isBox ? unitPriceFor(n) : singleGiftPrice());
+  return n * unitPriceFor(n); // VR: fasce a persona, uguali per box e moneta regalo
 }
 function adventurePriceNote(adv, n, isBox){
   if(adv === "crime") return "Crime Room · prezzo fisso";
   if(adv === "skill") return n > SKILL_INCLUDED
     ? `Skill Room · ${SKILL_INCLUDED} giocatori + ${n - SKILL_INCLUDED} × ${formatEuro(priceSkillExtra)}`
     : `Skill Room · fino a ${SKILL_INCLUDED} giocatori`;
-  return isBox ? tierLabel(n) : "";
+  return (isBox || n > 1) ? tierLabel(n) : "";
 }
 const PACK_TABLE = "coin_packs";
 const PACK_IDLE_MS = 45 * 60 * 1000;  // una box "in corso" fermo da 45 minuti si chiude da solo
@@ -4823,8 +4826,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-12-05.2";
-const APP_VERSION_LABEL = "05/12/2026 · 2";
+const APP_VERSION = "2026-12-05.3";
+const APP_VERSION_LABEL = "05/12/2026 · 3";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
