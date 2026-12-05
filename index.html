@@ -1013,11 +1013,14 @@
   .free-pack-count:empty{display:none;}
   .pack-row-title .coin-row-id{font-size:14px; margin-left:6px; color:#f6d79b;}
   .price-tier-row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; text-align:left;}
-  .price-tier-row > span{font-size:15px; color:var(--text);}
+  .price-tier-row > span{font-size:14px; color:var(--text); line-height:1.25;}
+  .prices-row-label{color:var(--text-secondary); margin-right:8px; flex-shrink:0;}
+  .prices-row-value{font-size:13.5px; white-space:normal; text-align:left;}
   .price-input-small{margin:0; gap:6px;}
   .price-input-small input{width:90px; font-size:22px; padding:8px 10px;}
   .price-input-small span{font-size:20px;}
   .gift-price-line small{font-size:12.5px; color:var(--text-secondary);}
+  .gift-setup-block [hidden]{display:none !important;}
   .gift-single-line{display:flex; align-items:center; justify-content:center; gap:8px; font-size:20px; font-weight:700; color:var(--text); margin:2px 0 14px;}
   .gift-single-line svg{width:22px; height:22px; color:#f2c97e;}
   /* Scelta avventura nel setup del regalo */
@@ -4010,7 +4013,7 @@ async function activateGiftCoin(coin, people, value, unit, totalPrice, adventure
   }
   const nowIso = new Date().toISOString();
   const fields = { first_scan_at: nowIso, device_id: null, is_gift: true, gift_people: people };
-  if(dbHasPackColumns) Object.assign(fields, { gift_price: totalPrice != null ? Number(totalPrice) : people * singleGiftPrice(), pack_id: null, pack_size: null });
+  if(dbHasPackColumns) Object.assign(fields, { gift_price: totalPrice != null ? Number(totalPrice) : adventurePrice(adventure || "vr", people, false), pack_id: null, pack_size: null });
   Object.assign(fields, adventureField(adventure));
   const activated = await sbUpdateCoin(coin.id, fields);
   const base = activated || { ...coin, ...fields };
@@ -4081,7 +4084,8 @@ function giftSetupHtml(state){
     </div>` : `
     <div class="gift-setup-block gift-single-block">
       <p class="gift-setup-block-title">Moneta regalo</p>
-      <p class="gift-single-line">${icons.users}<span>1 giocatore</span></p>
+      <p class="gift-single-line" data-gs="singleLine">${icons.users}<span data-gs="singleText">1 giocatore</span></p>
+      <div data-gs="stepperWrap" hidden>${peopleStepperHtml(state.people)}</div>
       <p class="gift-price-line" data-gs="price"></p>
     </div>`}
     <div class="gift-setup-block">
@@ -4097,30 +4101,45 @@ function giftSetupHtml(state){
 function wireGiftSetup(root, state){
   const q = name => root.querySelector(`[data-gs="${name}"]`);
   const hasStepper = !!q("count");
+  const hasAdventure = !!root.querySelector(".adv-opt");
+  // Moneta regalo grande: 1 giocatore per VR, stanza intera per Crime,
+  // numero di giocatori (da 10) per Skill.
+  const syncGiftKind = () => {
+    if(state.isPack || !q("stepperWrap")) return;
+    const adv = state.adventure || "vr";
+    q("stepperWrap").hidden = adv !== "skill";
+    q("singleLine").hidden = adv === "skill";
+    q("singleText").textContent = adv === "crime" ? "Stanza Crime Room" : "1 giocatore";
+    if(adv === "skill"){ if(state.people <= 1) state.people = SKILL_INCLUDED; }
+    else state.people = 1;
+  };
   const refresh = () => {
+    syncGiftKind();
     if(hasStepper){
       q("count").textContent = state.people;
-      q("countLabel").textContent = state.isPack ? (state.people === 1 ? "giocatore" : "giocatori") : (state.people === 1 ? "persona" : "persone");
+      q("countLabel").textContent = (state.isPack || state.adventure === "skill") ? (state.people === 1 ? "giocatore" : "giocatori") : (state.people === 1 ? "persona" : "persone");
       q("minus").style.opacity = state.people <= 1 ? ".4" : "1";
       q("plus").style.opacity = state.people >= GIFT_MAX_PEOPLE ? ".4" : "1";
     }
     const dur = q("durationText");
     if(dur) dur.textContent = formatDurationDisplay(state.value, state.unit);
     const price = q("price");
-    if(price){
-      if(state.isPack){
-        const unitP = unitPriceFor(state.people);
-        price.innerHTML = `${state.people} × ${formatEuro(unitP)} = <strong>${formatEuro(state.people * unitP)}</strong><br><small>${tierLabel(state.people)}</small>`;
-      }else if(state.people <= 1){
-        price.innerHTML = `Prezzo: <strong>${formatEuro(singleGiftPrice())}</strong>`;
+    if(price && hasAdventure){
+      const adv = state.adventure || "vr";
+      const total = adventurePrice(adv, state.people, !!state.isPack);
+      const note = adventurePriceNote(adv, state.people, !!state.isPack);
+      if(adv === "vr" && state.people > 1){
+        const unitP = state.isPack ? unitPriceFor(state.people) : singleGiftPrice();
+        price.innerHTML = `${state.people} × ${formatEuro(unitP)} = <strong>${formatEuro(total)}</strong>${note ? `<br><small>${note}</small>` : ""}`;
       }else{
-        price.innerHTML = `${state.people} × ${formatEuro(singleGiftPrice())} = <strong>${formatEuro(state.people * singleGiftPrice())}</strong>`;
+        price.innerHTML = `Prezzo: <strong>${formatEuro(total)}</strong>${note ? `<br><small>${note}</small>` : ""}`;
       }
     }
   };
   root.querySelectorAll(".adv-opt").forEach(b => b.onclick = () => {
     state.adventure = b.dataset.adv;
     root.querySelectorAll(".adv-opt").forEach(x => x.classList.toggle("active", x === b));
+    refresh();
   });
   if(hasStepper){
     q("minus").onclick = () => { if(state.people > 1){ state.people--; refresh(); } };
@@ -4265,6 +4284,26 @@ let priceTiers = [32, 26, 22];
 function unitPriceFor(n){ return n <= 3 ? priceTiers[0] : n <= 6 ? priceTiers[1] : priceTiers[2]; }
 function tierLabel(n){ return n <= 3 ? "fino a 3 giocatori" : n <= 6 ? "da 4 a 6 giocatori" : "da 7 giocatori in su"; }
 function singleGiftPrice(){ return priceTiers[0]; }
+// Crime Room: prezzo fisso. Skill Room: base fino a 10 giocatori + extra a
+// persona dall'11° (app_settings: price_crime, price_skill_base, price_skill_extra).
+let priceCrime = 80;
+let priceSkillBase = 300;
+let priceSkillExtra = 20;
+const SKILL_INCLUDED = 10;
+// Prezzo totale di un regalo/box per avventura e numero di giocatori.
+function adventurePrice(adv, n, isBox){
+  n = Math.max(1, n || 1);
+  if(adv === "crime") return priceCrime;
+  if(adv === "skill") return priceSkillBase + Math.max(0, n - SKILL_INCLUDED) * priceSkillExtra;
+  return n * (isBox ? unitPriceFor(n) : singleGiftPrice());
+}
+function adventurePriceNote(adv, n, isBox){
+  if(adv === "crime") return "Crime Room · prezzo fisso";
+  if(adv === "skill") return n > SKILL_INCLUDED
+    ? `Skill Room · ${SKILL_INCLUDED} giocatori + ${n - SKILL_INCLUDED} × ${formatEuro(priceSkillExtra)}`
+    : `Skill Room · fino a ${SKILL_INCLUDED} giocatori`;
+  return isBox ? tierLabel(n) : "";
+}
 const PACK_TABLE = "coin_packs";
 const PACK_IDLE_MS = 45 * 60 * 1000;  // una box "in corso" fermo da 45 minuti si chiude da solo
 
@@ -4322,41 +4361,52 @@ function giftPersons(coin){ return isPackCoin(coin) ? packSize(coin) : giftPeopl
 // manca, persone × prezzo a persona attuale.
 function giftPrice(coin){
   if(coin && coin.gift_price != null && coin.gift_price !== "") return Number(coin.gift_price);
-  const n = giftPersons(coin);
-  return n * (isPackToken(coin) ? unitPriceFor(n) : singleGiftPrice());
+  return adventurePrice(coinAdventure(coin), giftPersons(coin), isPackToken(coin));
 }
 function giftUnitPrice(coin){ return giftPrice(coin) / Math.max(1, giftPersons(coin)); }
+// "a persona" solo per il VR (Crime e Skill hanno prezzi a stanza)
+function showUnitPrice(coin){ return coinAdventure(coin) === "vr" && giftPersons(coin) > 1; }
 function priceChipsHtml(coin){
-  // moneta regalo singola: solo il prezzo; box: totale + prezzo a persona
-  if(!isPackToken(coin) && giftPersons(coin) <= 1) return `<span class="gift-chip">${formatEuro(giftPrice(coin))}</span>`;
+  // moneta regalo singola / Crime / Skill: solo il totale; box VR: totale + prezzo a persona
+  if(!showUnitPrice(coin)) return `<span class="gift-chip">${formatEuro(giftPrice(coin))}</span>`;
   return `<span class="gift-chip">${formatEuro(giftPrice(coin))}</span><span class="gift-chip gift-chip-soft">${formatEuro(giftUnitPrice(coin))} a persona</span>`;
 }
 
+const PRICE_KEYS = [
+  { key: "price_tier_1",      label: "VR · fino a 3 giocatori (a persona)",  get: () => priceTiers[0], set: v => { priceTiers[0] = v; } },
+  { key: "price_tier_2",      label: "VR · da 4 a 6 giocatori (a persona)",  get: () => priceTiers[1], set: v => { priceTiers[1] = v; } },
+  { key: "price_tier_3",      label: "VR · da 7 giocatori (a persona)",      get: () => priceTiers[2], set: v => { priceTiers[2] = v; } },
+  { key: "price_crime",       label: "Crime Room · prezzo fisso",            get: () => priceCrime,    set: v => { priceCrime = v; } },
+  { key: "price_skill_base",  label: "Skill Room · fino a 10 giocatori",     get: () => priceSkillBase, set: v => { priceSkillBase = v; } },
+  { key: "price_skill_extra", label: "Skill Room · dall'11° (a persona)",    get: () => priceSkillExtra, set: v => { priceSkillExtra = v; } }
+];
+function pricesSummaryHtml(){
+  return `VR ${priceTiers.join("/")} € · Crime ${formatEuro(priceCrime)} · Skill ${formatEuro(priceSkillBase)}`;
+}
 async function loadGiftPrice(){
-  for(let i = 0; i < 3; i++){
+  for(const pk of PRICE_KEYS){
     try{
-      const v = await sbGetSetting(`price_tier_${i + 1}`);
-      if(v != null && v !== "" && !isNaN(Number(v))) priceTiers[i] = Number(v);
+      const v = await sbGetSetting(pk.key);
+      if(v != null && v !== "" && !isNaN(Number(v))) pk.set(Number(v));
     }catch(e){ /* resta il valore di partenza */ }
   }
   const d = document.getElementById("currentPricesDisplay");
-  if(d) d.textContent = priceTiers.map(formatEuro).join(" · ");
+  if(d) d.textContent = pricesSummaryHtml();
 }
 
-// Popup prezzi: le tre fasce della box (la moneta regalo usa la prima).
+// Popup prezzi: fasce VR (la moneta regalo VR usa la prima), Crime, Skill.
 function openPricePicker(){
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
-  const labels = ["Fino a 3 giocatori", "Da 4 a 6 giocatori", "Da 7 giocatori in su"];
   overlay.innerHTML = `
     <div class="modal-box">
-      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 6px">Prezzi a persona</p>
-      <p style="margin:0 0 14px">Il prezzo della box dipende da quanti giocatori ci sono. La moneta regalo vale 1 giocatore (prima fascia). Cambia solo quelle create da ora in poi.</p>
-      ${labels.map((l, i) => `
+      <p style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 6px">Prezzi</p>
+      <p style="margin:0 0 14px">Cambiano solo i regali e le box create da ora in poi.</p>
+      ${PRICE_KEYS.map((pk, i) => `
       <div class="price-tier-row">
-        <span>${l}</span>
+        <span>${pk.label}</span>
         <div class="price-input-wrap price-input-small">
-          <input type="number" inputmode="decimal" min="0" step="0.5" id="priceTier${i}" value="${priceTiers[i]}">
+          <input type="number" inputmode="decimal" min="0" step="0.5" id="priceField${i}" value="${pk.get()}">
           <span>€</span>
         </div>
       </div>`).join("")}
@@ -4367,15 +4417,17 @@ function openPricePicker(){
   document.getElementById("priceCancelBtn").onclick = () => closeModal(overlay);
   const btn = document.getElementById("priceSaveBtn");
   btn.onclick = async () => {
-    const vals = [0, 1, 2].map(i => Number(String(document.getElementById(`priceTier${i}`).value).replace(",", ".")));
+    const vals = PRICE_KEYS.map((pk, i) => Number(String(document.getElementById(`priceField${i}`).value).replace(",", ".")));
     if(vals.some(v => !(v >= 0))){ showToast("Inserisci prezzi validi.", true); return; }
     btn.disabled = true;
     btn.textContent = "Salvataggio…";
     try{
-      for(let i = 0; i < 3; i++) await sbUpsertSetting(`price_tier_${i + 1}`, vals[i]);
-      priceTiers = vals;
+      for(let i = 0; i < PRICE_KEYS.length; i++){
+        await sbUpsertSetting(PRICE_KEYS[i].key, vals[i]);
+        PRICE_KEYS[i].set(vals[i]);
+      }
       const d = document.getElementById("currentPricesDisplay");
-      if(d) d.textContent = priceTiers.map(formatEuro).join(" · ");
+      if(d) d.textContent = pricesSummaryHtml();
       closeModal(overlay);
       showToast("Prezzi salvati");
     }catch(e){
@@ -4438,11 +4490,11 @@ async function sbCreatePack(size, value, unit, kind = "pack", adventure = "vr"){
     if(prev) await finishPack(prev.id);
   }catch(e){ /* tabella mancante: l'errore arriva sotto */ }
   const nowIso = new Date().toISOString();
-  const unitP = kind === "gift" ? singleGiftPrice() : unitPriceFor(size);
+  const total = adventurePrice(adventure || "vr", size, kind !== "gift");
   const row = {
     id: newPackId(), size, kind,
     ...(adventure && adventure !== "vr" ? { adventure } : {}),
-    unit_price: unitP, price: size * unitP,
+    unit_price: Math.round(total / size * 100) / 100, price: total,
     duration_value: value, duration_unit: unit,
     status: "collecting",
     started_at: nowIso,
@@ -4614,7 +4666,7 @@ async function renderPackCollect(packId, opts = {}){
           ${adventureChipHtml(pack.adventure || "vr")}
           <span class="gift-chip">${icons.users}${peopleLabel(size)}</span>
           <span class="gift-chip">${formatEuro(pack.price)}</span>
-          <span class="gift-chip gift-chip-soft">${formatEuro(unit)} a persona</span>
+          ${(pack.adventure || "vr") === "vr" && size > 1 ? `<span class="gift-chip gift-chip-soft">${formatEuro(unit)} a persona</span>` : ""}
         </div>
         ${giftOrder ? "" : `
         <div class="pack-progress"><div class="pack-progress-bar" style="width:${Math.round(n / size * 100)}%"></div></div>
@@ -4771,8 +4823,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-12-05.1";
-const APP_VERSION_LABEL = "05/12/2026 · 1";
+const APP_VERSION = "2026-12-05.2";
+const APP_VERSION_LABEL = "05/12/2026 · 2";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
@@ -5468,8 +5520,10 @@ function renderActiveCard(coin, expiry, animated){
       <span class="gift-people-banner-icon">${icons.users}</span>
       <span class="gift-people-banner-text"><span class="gift-people-banner-main">${isPackCoin(coin)
         ? `Box regalo da <strong><span class="gift-people-banner-num">${packSize(coin)}</span> ${packSize(coin) === 1 ? "persona" : "persone"}</strong>`
+        : coinAdventure(coin) === "crime" && people <= 1
+        ? `Valida per <strong>la stanza</strong>`
         : `Valida per <strong><span class="gift-people-banner-num">${people}</span> ${people === 1 ? "persona" : "persone"}</strong>`}</span>
-        <span class="gift-people-banner-price">Valore ${formatEuro(giftPrice(coin))}${giftPersons(coin) > 1 ? ` · ${formatEuro(giftUnitPrice(coin))} a persona` : ""}</span></span>
+        <span class="gift-people-banner-price">Valore ${formatEuro(giftPrice(coin))}${showUnitPrice(coin) ? ` · ${formatEuro(giftUnitPrice(coin))} a persona` : ""}</span></span>
     </div>` : ""}
     <div class="date-block">
       <div class="date-row"><span>Attivata il</span><strong>${fmtDateTime(coin.first_scan_at)}</strong></div>
@@ -5589,7 +5643,7 @@ function renderAdmin(){
     <p class="free-pack-count" id="freePackCount"></p>
     <div class="duration-row">
       <button type="button" class="duration-row-text" id="changePriceBtn">
-        Prezzi :&nbsp;&nbsp;<strong id="currentPricesDisplay">${priceTiers.map(formatEuro).join(" · ")}</strong>
+        <span class="prices-row-label">Prezzi</span><strong id="currentPricesDisplay" class="prices-row-value">${pricesSummaryHtml()}</strong>
         <span class="duration-row-edit-icon">${icons.pencil}</span>
       </button>
     </div>
