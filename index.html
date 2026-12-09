@@ -1115,7 +1115,8 @@
     filter:brightness(var(--b)) drop-shadow(0 6px 10px rgba(0,0,0,0.35));
   }
   .coin-stack-small .stack-coin{width:104px; height:104px; bottom:calc(var(--i) * 9px);}
-  .stack-coin img{position:absolute; top:50%; left:50%; width:118%; height:118%; transform:translate(-50%,-50%); object-fit:cover;}
+  .stack-coin img{position:absolute; top:50%; left:50%; width:100%; height:100%; transform:translate(-50%,-50%); object-fit:contain;}
+  .stack-coin img.img-tall{width:118%; height:118%; object-fit:cover;}
   .stack-coin-drop{animation:stackDrop .55s cubic-bezier(.34,1.56,.64,1) both;}
   @keyframes stackDrop{
     0%{opacity:0; transform:translate(var(--dx), -46px) scale(1.06);}
@@ -3550,8 +3551,42 @@ const GIFT_COIN_IMG = window.matchMedia("(min-width: 820px)").matches
   : "images/coin-box.webp";
 // Moneta d'oro con il solo logo = gettoni PACK. Monete normali e monete
 // regalo (gettoni grandi) usano l'icona normale.
+// Immagine delle box: la "coin 2" caricata nella cartella images/. Non
+// sapendo il nome esatto del file, provo i nomi possibili e ricordo quello
+// che esiste; se non c'è nessuno uso coin-box.webp, poi la moneta normale.
+const BOX_IMG_CANDIDATES = [
+  "images/coin2.png", "images/coin%202.png", "images/coin-2.png", "images/coin_2.png",
+  "images/Coin2.png", "images/Coin%202.png", "images/coin2.webp", "images/coin%202.webp",
+  GIFT_COIN_IMG
+];
+let BOX_IMG = (() => {
+  try{ return localStorage.getItem("vc_box_img") || BOX_IMG_CANDIDATES[0]; }catch(e){ return BOX_IMG_CANDIDATES[0]; }
+})();
+(function resolveBoxImage(){
+  const tryAt = (i) => {
+    if(i >= BOX_IMG_CANDIDATES.length) return;
+    const probe = new Image();
+    probe.onload = () => {
+      if(BOX_IMG !== BOX_IMG_CANDIDATES[i]){
+        BOX_IMG = BOX_IMG_CANDIDATES[i];
+        try{ localStorage.setItem("vc_box_img", BOX_IMG); }catch(e){}
+        // aggiorno le immagini già a schermo
+        document.querySelectorAll("img[data-box-img]").forEach(im => { im.src = BOX_IMG; });
+      }
+    };
+    probe.onerror = () => tryAt(i + 1);
+    probe.src = BOX_IMG_CANDIDATES[i] + (BOX_IMG_CANDIDATES[i].includes("?") ? "" : "?v=" + Date.now().toString(36));
+  };
+  tryAt(0);
+})();
 function coinImgFor(coin){
-  return isPackToken(coin) ? GIFT_COIN_IMG : COIN_IMG;
+  return isPackToken(coin) ? BOX_IMG : COIN_IMG;
+}
+// Le immagini "alte" (come coin.webp, 900x1201 con spazio sopra e sotto)
+// vanno ritagliate; le altre (es. una png quadrata) si mostrano intere.
+function coinImgSized(img){
+  if(img.naturalWidth && img.naturalHeight / img.naturalWidth > 1.15) img.classList.add("img-tall");
+  else img.classList.remove("img-tall");
 }
 // Monete impilate (box): count monete una sopra l'altra, max 6 disegnate.
 // dropLast = l'ultima arriva "cadendo" sulla pila (gettone appena passato).
@@ -3563,13 +3598,15 @@ function coinStackHtml(coin, count, opts = {}){
     const dx = i % 2 ? 3 : -3;
     const anim = opts.animateAll ? "stack-coin-drop" : (opts.dropLast && i === n - 1 ? "stack-coin-drop" : "");
     const delay = opts.animateAll ? (0.14 * i).toFixed(2) : "0";
-    layers.push(`<div class="stack-coin ${anim}" style="--i:${i};--dx:${dx}px;--b:${bright};z-index:${i + 1};animation-delay:${delay}s"><img src="${coinImgFor(coin)}" alt="" onerror="coinImgFallback(this)"></div>`);
+    layers.push(`<div class="stack-coin ${anim}" style="--i:${i};--dx:${dx}px;--b:${bright};z-index:${i + 1};animation-delay:${delay}s"><img src="${coinImgFor(coin)}" alt="" ${isPackToken(coin) ? "data-box-img" : ""} onload="coinImgSized(this)" onerror="coinImgFallback(this)"></div>`);
   }
   return `<div class="coin-stack ${opts.small ? "coin-stack-small" : ""}" style="--n:${n}">${layers.join("")}${count > 1 ? `<span class="coin-stack-count">×${count}</span>` : ""}</div>`;
 }
 function coinImgFallback(img){
-  if(img.src.indexOf("coin-box") !== -1){
-    img.src = COIN_IMG;
+  const cur = img.getAttribute("src");
+  const bi = BOX_IMG_CANDIDATES.indexOf(cur);
+  if(bi !== -1){
+    img.src = bi + 1 < BOX_IMG_CANDIDATES.length ? BOX_IMG_CANDIDATES[bi + 1] : COIN_IMG;
     return;
   }
   if(img.src.indexOf(".webp") !== -1){
@@ -4545,7 +4582,24 @@ async function finishPack(packId){
   const p = await sbSelectPack(packId);
   if(isGiftOrder(p)) return sbUpdatePack(packId, { status: p.coin_id ? "done" : "cancelled" });
   const coins = await sbSelectPackCoins(packId);
+  // Un solo gettone: non è una box, diventa una moneta regalo (stesse
+  // persone, prezzo, avventura e scadenza).
+  if(coins.length === 1){
+    await convertSingleBoxToGift(coins[0], p);
+    return sbUpdatePack(packId, { status: "done", coin_id: coins[0].id });
+  }
   return sbUpdatePack(packId, { status: coins.length ? "done" : "cancelled" });
+}
+async function convertSingleBoxToGift(coin, pack){
+  const fields = {
+    is_gift: true, coin_kind: "gift",
+    gift_people: (pack && pack.size) || packSize(coin),
+    gift_price: pack && pack.price != null ? pack.price : giftPrice(coin),
+    pack_id: null, pack_size: null
+  };
+  if(Object.prototype.hasOwnProperty.call(coin, "pack_slot")) fields.pack_slot = null;
+  if(Object.prototype.hasOwnProperty.call(coin, "pack_code")) fields.pack_code = null;
+  return sbUpdateCoin(coin.id, fields);
 }
 async function cancelPack(packId){
   const p = await sbSelectPack(packId);
@@ -4691,10 +4745,16 @@ async function renderPackCollect(packId, opts = {}){
       const close = async () => {
         try{ await finishPack(pack.id); }catch(e){ showToast("Errore di salvataggio. Riprova.", true); return; }
         stopPackPoll();
-        showToast("Box pronta");
-        goToGiftPanel(pack.id);
+        if(n === 1){
+          showToast("Un solo gettone: salvato come moneta regalo");
+          goToGiftPanel(coins[0].id);
+        }else{
+          showToast("Box pronta");
+          goToGiftPanel(pack.id);
+        }
       };
-      if(n < size) confirmAction(`Hai collegato ${n} gettoni su ${size}. La box resta valida per ${peopleLabel(size)}: chiuderlo così?`, close);
+      if(n === 1 && size > 1) confirmAction(`Hai collegato un solo gettone: diventa una moneta regalo valida per ${peopleLabel(size)}. Chiudere così?`, close);
+      else if(n < size) confirmAction(`Hai collegato ${n} gettoni su ${size}. La box resta valida per ${peopleLabel(size)}: chiuderla così?`, close);
       else close();
     };
     const cancelBtn = document.getElementById("packCancelBtn");
@@ -4826,8 +4886,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-12-05.3";
-const APP_VERSION_LABEL = "05/12/2026 · 3";
+const APP_VERSION = "2026-12-09.1";
+const APP_VERSION_LABEL = "09/12/2026 · 1";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
