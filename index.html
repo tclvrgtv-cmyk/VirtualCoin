@@ -4050,7 +4050,8 @@ async function activateGiftCoin(coin, people, value, unit, totalPrice, adventure
   }
   const nowIso = new Date().toISOString();
   const fields = { first_scan_at: nowIso, device_id: null, is_gift: true, gift_people: people };
-  if(dbHasPackColumns) Object.assign(fields, { gift_price: totalPrice != null ? Number(totalPrice) : adventurePrice(adventure || "vr", people, false), pack_id: null, pack_size: null });
+  // diventa una moneta regalo a tutti gli effetti (anche se era un gettone box)
+  if(dbHasPackColumns) Object.assign(fields, { gift_price: totalPrice != null ? Number(totalPrice) : adventurePrice(adventure || "vr", people, false), pack_id: null, pack_size: null, coin_kind: "gift" });
   Object.assign(fields, adventureField(adventure));
   const activated = await sbUpdateCoin(coin.id, fields);
   const base = activated || { ...coin, ...fields };
@@ -4386,8 +4387,10 @@ function coinCode(coin){
   return coin.pack_code || coin.session_code || fakeDisplayCode(coin.id);
 }
 function isPackCoin(coin){ return !!(coin && coin.pack_id); }                                   // gettone dentro un pack
-function isPackToken(coin){ return !!(coin && (coin.pack_id || coin.coin_kind === "pack")); }   // gettone pack, anche libero
-function isFreePackToken(coin){ return !!(coin && coin.coin_kind === "pack" && !coin.pack_id); }
+// Gettone box: dentro una box, oppure generato come gettone box e ancora mai
+// attivato. Un gettone piccolo attivato come regalo singolo NON è una box.
+function isPackToken(coin){ return !!(coin && (coin.pack_id || (coin.coin_kind === "pack" && !coin.first_scan_at))); }
+function isFreePackToken(coin){ return !!(coin && coin.coin_kind === "pack" && !coin.pack_id && !coin.first_scan_at); }
 function isBigGift(coin){ return isGiftCoin(coin) && !isPackToken(coin); }                      // moneta regalo (gettone grande)
 function packSize(coin){ return Math.max(1, parseInt(coin && (coin.pack_size || coin.gift_people), 10) || 1); }
 const PACK_DB_MISSING_MSG = "Il database non ha ancora i campi dei pack: va eseguito lo script SQL aggiornato.";
@@ -4886,8 +4889,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-12-09.1";
-const APP_VERSION_LABEL = "09/12/2026 · 1";
+const APP_VERSION = "2026-12-11.1";
+const APP_VERSION_LABEL = "11/12/2026 · 1";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
