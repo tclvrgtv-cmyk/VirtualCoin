@@ -3580,7 +3580,8 @@ let BOX_IMG = (() => {
   tryAt(0);
 })();
 function coinImgFor(coin){
-  return isPackToken(coin) ? BOX_IMG : COIN_IMG;
+  // gettoni box e monetine piccole (anche usate come moneta partita) → moneta piccola
+  return (isPackToken(coin) || (coin && coin.coin_kind === "pack")) ? BOX_IMG : COIN_IMG;
 }
 // Le immagini "alte" (come coin.webp, 900x1201 con spazio sopra e sotto)
 // vanno ritagliate; le altre (es. una png quadrata) si mostrano intere.
@@ -4889,8 +4890,8 @@ async function resetCoinFields(coin){
    ============================================================ */
 // Cambia a ogni nuova versione caricata: l'app confronta la sua con quella
 // online e, se è vecchia, propone di aggiornarsi.
-const APP_VERSION = "2026-12-11.1";
-const APP_VERSION_LABEL = "11/12/2026 · 1";
+const APP_VERSION = "2026-12-19.1";
+const APP_VERSION_LABEL = "19/12/2026 · 1";
 
 function forceAppReload(){
   const u = new URL(window.location.href);
@@ -5431,22 +5432,21 @@ async function renderCoinView(coinId){
         return;
       }
     }
-  }else if(!coin.first_scan_at && isGiftCoin(coin)){
-    // Moneta regalo creata ma non ancora attivata dallo staff: il cliente
-    // non la deve attivare da solo.
-    applyGiftTheme(true);
-    app.innerHTML = `<div class="card coin-status card-enter">
-      <div class="icon-circle" style="background:rgba(242,201,126,0.16);color:#f2c97e">${icons.gift}</div>
-      <p class="status-title">${isPackToken(coin) ? "Gettone non ancora attivo" : "Regalo non ancora attivo"}</p>
-      <p class="status-sub">${isPackToken(coin) ? "Questo gettone deve ancora essere inserito in una box." : "Questa VirtualCoin regalo deve ancora essere attivata."} Chiedi allo staff di VirtualGate.</p>
-    </div>`;
-    return;
   }else if(!coin.first_scan_at){
+    // Moneta mai attivata. Anche se era stata generata come "moneta regalo" o
+    // "gettone box", se a passarla è un telefono qualsiasi (non admin) e lo
+    // staff non l'ha ancora segnata come regalo/box, diventa una normale
+    // moneta partita: "Complimenti, hai guadagnato una partita gratis".
     try{
       const nowIso = new Date().toISOString();
       const myDeviceId = getDeviceId();
-      const updated = await sbUpdateCoin(coinId, { first_scan_at: nowIso, device_id: myDeviceId });
-      coin = updated || { ...coin, first_scan_at: nowIso, device_id: myDeviceId };
+      const fields = { first_scan_at: nowIso, device_id: myDeviceId };
+      if(isGiftCoin(coin)){
+        fields.is_gift = false;
+        if(Object.prototype.hasOwnProperty.call(coin, "gift_people")) fields.gift_people = null;
+      }
+      const updated = await sbUpdateCoin(coinId, fields);
+      coin = updated || { ...coin, ...fields };
       isFirstActivation = true;
     }catch(e){
       app.innerHTML = `<div class="card coin-status card-enter">
@@ -6928,6 +6928,7 @@ function coinRowHtml(id, coin){
           <button type="button" class="icon-btn icon-btn-xs btn-view-link" aria-label="Vedi link">${icons.link}</button>
         </div>
         ${coin.label ? `<div class="coin-row-label">${coin.label}</div>` : ""}
+        ${!isGiftCoin(coin) && coin.coin_kind === "pack" ? `<div class="coin-row-chips"><span class="gift-chip gift-chip-soft">Gettone piccolo</span></div>` : ""}
         ${isGiftCoin(coin) && !coin.first_scan_at ? `<div class="coin-row-chips">${isFreePackToken(coin) ? `<span class="gift-chip">${icons.users}Gettone box libero</span>` : `<span class="gift-chip">${icons.gift}Regalo da attivare</span>`}</div>` : ""}
         ${isGiftCoin(coin) && coin.first_scan_at ? `<div class="coin-row-chips">${adventureChipHtml(coin)}${giftPeople(coin) > 1 ? `<span class="gift-chip">${icons.users}${peopleLabel(giftPeople(coin))}</span>` : ""}${priceChipsHtml(coin)}</div>` : ""}
       </div>
